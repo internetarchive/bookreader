@@ -38,3 +38,23 @@ ia-bookreader{
     overflow: hidden;
     margin: 0 auto;
 }
+
+/* Fill the space ia-bookreader leaves below its header (e.g. the lending bar) */
+ia-bookreader #IABookReaderWrapper,
+ia-bookreader .BookReader {
+    height: 100%;
+}
+
+/* Lending bar wrapper, as styled on archive.org (BookReader-ia.css) */
+#IABookReaderMessageWrapper {
+    width: 100%;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.428571429;
+    text-align: center;
+    color: white;
+    background: var(--secondaryBGColor, #222);
+}
+#IABookReaderMessageWrapper ia-book-actions {
+    background: var(--secondaryBGColor, #222);
+}
