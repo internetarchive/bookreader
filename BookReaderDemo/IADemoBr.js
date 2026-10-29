@@ -1,5 +1,6 @@
 /* global BookReader, BookReaderJSIAinit */
 import { extraVolOptions, custvolumesManifest } from './ia-multiple-volumes-manifest.js';
+import { loadLendingBar, LENDING_BAR_STATES, showLendingBar, hideLendingBar } from './IADemoLendingBar.js';
 
 /**
  * This is how Internet Archive loads bookreader
@@ -113,6 +114,13 @@ showLCP.addEventListener('click', async () => {
   await iaBr.updateComplete;
 });
 
+const lendingBarState = document.querySelector('#lending-bar-state');
+for (const name of Object.keys(LENDING_BAR_STATES)) {
+  lendingBarState.add(new Option(name));
+}
+document.querySelector('#show-lending-bar').addEventListener('click', () => showLendingBar(lendingBarState.value));
+document.querySelector('#hide-lending-bar').addEventListener('click', () => hideLendingBar());
+
 const multiVolume = document.querySelector('#multi-volume');
 multiVolume.addEventListener('click', () => {
   // remove everything
@@ -143,7 +151,10 @@ const fetchBookManifestAndInitializeBookreader = async (iaMetadata) => {
     new URLSearchParams(jsiaParams)
   }`;
 
-  const manifest = await fetch(iaManifestUrl).then(response => response.json());
+  const [manifest] = await Promise.all([
+    fetch(iaManifestUrl).then(response => response.json()),
+    lendingBarLoaded,
+  ]);
   document.querySelector('input[name="bookManifest"]').checked = true;
 
   initializeBookReader(manifest);
@@ -154,6 +165,7 @@ window.Sentry = null;
 window.logError = function(e) {
   console.error(e);
 };
+const lendingBarLoaded = loadLendingBar();
 fetch(`https://archive.org/metadata/${ocaid}`)
   .then(response => response.json())
   .then(iaMetadata => fetchBookManifestAndInitializeBookreader(iaMetadata));
