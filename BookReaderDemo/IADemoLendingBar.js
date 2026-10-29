@@ -1,33 +1,8 @@
 /**
- * The archive.org lending bar (<ia-book-actions>). On archive.org it's bundled
- * into details-bookreader.js, and BookReaderJSIAinit injects it into
- * #IABookReaderMessageWrapper for lendable books.
+ * Demo controls for the archive.org lending bar (<ia-book-actions>, loaded from
+ * BookReader/demo/ia-book-actions.js). On archive.org, BookReaderJSIAinit
+ * injects it into #IABookReaderMessageWrapper for lendable books.
  */
-const IA_BOOK_ACTIONS_URL = 'https://esm.archive.org/@internetarchive/ia-book-actions@1.4.6';
-
-/**
- * Loads the <ia-book-actions> element. If it can't be loaded, the wrapper is
- * removed so BookReaderJSIAinit initializes BookReader without waiting on a
- * bar that will never call back.
- * @return {Promise<void>}
- */
-export async function loadLendingBar() {
-  // ia-book-actions brings its own copy of <modal-manager>, which BookReader's
-  // bundle has already registered; re-defining it would throw.
-  const define = customElements.define.bind(customElements);
-  customElements.define = (name, ...rest) => {
-    if (!customElements.get(name)) define(name, ...rest);
-  };
-
-  try {
-    await import(IA_BOOK_ACTIONS_URL);
-  } catch (err) {
-    console.error('Failed to load ia-book-actions; lending bar disabled', err);
-    document.querySelector('#IABookReaderMessageWrapper')?.remove();
-  } finally {
-    customElements.define = define;
-  }
-}
 
 /** Mirrors the lendingStatus shape BookReaderJSIAinit passes to the bar */
 const BASE_LENDING_STATUS = {
