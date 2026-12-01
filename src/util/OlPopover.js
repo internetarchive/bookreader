@@ -623,7 +623,7 @@ export class OlPopover extends LitElement {
     }
 
     _onScrollResize(e) {
-      if (e.target.id === "annotateTextArea") return;
+      if (e.target.id === "annotateTextarea") return;
       if (this._rafId) return;
       this._rafId = requestAnimationFrame(() => {
         this._rafId = null;

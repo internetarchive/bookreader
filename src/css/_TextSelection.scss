@@ -248,8 +248,10 @@ body {
     --ol-popover-radius: var(--br-popover-radius);
 }
 
-.br-annotation-popover__root {
-    display: contents;
+.br-annotation-popover{
+    &__root {
+        display: contents;
+    }
 
     &__footer {
         width: 100%;

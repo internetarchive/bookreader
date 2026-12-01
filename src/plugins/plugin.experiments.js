@@ -86,7 +86,7 @@ export class ExperimentsPlugin extends BookReaderPlugin {
         if (!BookReader.PLUGINS.annotations) {
           await importAsScript(this.buildAssetPath('plugins/plugin.annotations.js'));
         }
-        this.br.initializePlugin('annotate');
+        this.br.initializePlugin('annotations');
         this.br.plugins.textSelection.textSelectionManager.selectMenu.highlightAnnotationEnabled = true;
 
       }

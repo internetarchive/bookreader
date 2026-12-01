@@ -547,7 +547,7 @@ class BRSelectMenu extends LitElement {
         @mousedown=${/** @param {MouseEvent} e */ (e) => e.preventDefault()}
         @click=${this.handleCopyLinkToHighlight}
         icon="share"
-        label="Share"
+        label="Copy Link to Highlight"
         live-label
       ></br-menu-option>
     `;

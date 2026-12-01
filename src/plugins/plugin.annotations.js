@@ -30,7 +30,7 @@ export class AnnotationsPlugin extends BookReaderPlugin {
   /**
    * Nodes corresponding to the current text selection
    *  @type {HTMLElement[]} */
-  activeHighlightNodes;
+  activeSelectionNodes;
 
   constructor(br) {
     super(br);
@@ -70,12 +70,12 @@ export class AnnotationsPlugin extends BookReaderPlugin {
    */
   handleAddAnnotation(e) {
     const anchorEl = /** @type {HTMLElement} */ (e.currentTarget);
-    if (!this.activeHighlightNodes) { // highlight selection if not already done
+    if (!this.activeSelectionNodes) { // highlight selection if not already done
       this.handleHighlightSave();
     }
-    this.annotationPopover.show(this.activeHighlightNodes, anchorEl);
+    this.annotationPopover.show(this.activeSelectionNodes, anchorEl);
     window.getSelection()?.empty();
-    this.activeHighlightNodes = null;
+    this.activeSelectionNodes = null;
   }
 
   /**
@@ -91,7 +91,7 @@ export class AnnotationsPlugin extends BookReaderPlugin {
     highlight.uuid = crypto.randomUUID().split("-")[4];
     this.storageService.create(highlight);
     this.renderSavedHighlights();
-    this.activeHighlightNodes = this.br.$(`.${highlight.uuid}`).toArray();
+    this.activeSelectionNodes = this.br.$(`.id-${highlight.uuid}`).toArray();
     this.selectMenu.requestUpdate();
   }
 
@@ -99,9 +99,9 @@ export class AnnotationsPlugin extends BookReaderPlugin {
    * Removes the highlighted DOM nodes and deletes the associated storage record.
    */
   handleHighlightDelete() {
-    if (!this.activeHighlightNodes.length) return;
-    const uuid = retrieveUUID(this.activeHighlightNodes[0]);
-    for (const ele of this.activeHighlightNodes) {
+    if (!this.activeSelectionNodes.length) return;
+    const uuid = retrieveUUID(this.activeSelectionNodes[0]);
+    for (const ele of this.activeSelectionNodes) {
       const tempText = ele.textContent;
       const parent = ele.parentElement;
       if (parent.classList.contains('BRwordElement') || parent.classList.contains('BRspace')) {
@@ -112,7 +112,7 @@ export class AnnotationsPlugin extends BookReaderPlugin {
       }
     }
     this.storageService.delete(uuid);
-    this.activeHighlightNodes = null;
+    this.activeSelectionNodes = null;
   }
 
   /**
@@ -122,7 +122,7 @@ export class AnnotationsPlugin extends BookReaderPlugin {
     const textLayer = getNodeTextLayer(target);
     const uuid = retrieveUUID(target);
     const selectedQuoteNodes = textLayer.querySelectorAll(`.id-${uuid}`);
-    this.activeHighlightNodes = selectedQuoteNodes;
+    this.activeSelectionNodes = selectedQuoteNodes;
 
     const firstNode = selectedQuoteNodes[0];
     const lastNode = selectedQuoteNodes[selectedQuoteNodes.length - 1];
@@ -141,17 +141,6 @@ export class AnnotationsPlugin extends BookReaderPlugin {
       const textLayer = /** @type {HTMLElement} */ (this.br.$(`.pagediv${hl.pageIndex} .BRtextLayer`)[0]);
       if (!textLayer) continue;
       const highlightedRange = renderHighlight(textLayer, hl);
-      const hasExistingAnnotation = this.br.$(`.icon-${hl.uuid}`).length > 0;
-      // Attach click behaviour here? Only need one handler per text layer
-      if (hl.annotation && !hasExistingAnnotation) {
-        const iconLocation = findTopRightMostNode(highlightedRange);
-        const hlParagraph = highlightedRange[0].closest(".BRparagraphElement");
-        const annotationIconEle = document.createElement('ia-icon-edit-pencil');
-        annotationIconEle.classList.add('annotationIndicator', `icon-${hl.uuid}`);
-        annotationIconEle.style.top = `${iconLocation.offsetTop - 30}px`;
-        annotationIconEle.style.left = `${iconLocation.offsetLeft + iconLocation.offsetWidth}px`;
-        hlParagraph?.append(annotationIconEle);
-      }
 
       $(textLayer)
         .off('mouseup.BRHighlightClick')
@@ -160,6 +149,17 @@ export class AnnotationsPlugin extends BookReaderPlugin {
           e.stopPropagation();
           this.handleHighlightClick(e.target);
         });
+      if (!hl.annotation || this.br.$(`.icon-${hl.uuid}`).length > 0) continue;
+      // Attach click behaviour here? Only need one handler per text layer
+      const iconLocation = findTopRightMostNode(highlightedRange);
+      const hlParagraph = highlightedRange[0].closest(".BRparagraphElement");
+      const annotationIconEle = document.createElement('ia-icon-edit-pencil');
+      annotationIconEle.classList.add('annotationIndicator', `icon-${hl.uuid}`);
+      annotationIconEle.style.top = `${iconLocation.offsetTop - 30}px`;
+      annotationIconEle.style.left = `${iconLocation.offsetLeft + iconLocation.offsetWidth}px`;
+      hlParagraph?.append(annotationIconEle);
+
+
     }
   }
 
@@ -219,8 +219,8 @@ export class BRAnnotationPopover extends LitElement {
     window.removeEventListener('ol-popover-open', this.focusTextarea);
   }
 
-  focusTextArea = () => {
-    const textArea = this.querySelector('#annotateTextArea');
+  focusTextarea = () => {
+    const textArea = this.querySelector('#annotateTextarea');
     textArea?.focus();
   }
 
@@ -229,7 +229,7 @@ export class BRAnnotationPopover extends LitElement {
     return this;
   }
 
-  showTextEditArea() {
+  renderTextEditArea() {
     return html`
     <div class="br-annotation-popover__body"> 
       <textarea 
@@ -280,9 +280,9 @@ export class BRAnnotationPopover extends LitElement {
       </button>
       ${this.showColorOptions ? this.renderColorDropdown() : ""}
       <button class="br-annotate-color-selector__chevron ${this.showColorOptions ? 'open' : ''}"
-      aria-label=${this.showColorOptions ? 'Hide colors' : 'Show colors'}
-      aria-expanded=${this.showColorOptions}
-      @click=${this.handleShowColor}></button>
+        aria-label=${this.showColorOptions ? 'Hide colors' : 'Show colors'}
+        aria-expanded=${this.showColorOptions}
+        @click=${this.handleShowColor}></button>
     </div>
     `;
   }
@@ -300,7 +300,7 @@ export class BRAnnotationPopover extends LitElement {
         @click=${this.handleColorChange}
         class="br-annotate-color-selector__color ${option.name}"
         value=${option.hex}>
-        </button>`);
+      </button>`);
     return html`
       <div class="br-annotate-color-selector__pipe"></div>
       <div class="br-annotate-color-selector__colorDropdown">
@@ -319,14 +319,14 @@ export class BRAnnotationPopover extends LitElement {
         .position=${this.positionObj}
         @ol-popover-close=${this.handleSaveAnnotation}
       >
-        ${this.showTextEditArea()}
+        ${this.renderTextEditArea()}
       </ol-popover>
     `;
   }
 
   handleColorChange(e) {
     const currentUUID = retrieveUUID(this.currentAnnotationNodes[0]);
-    $(`.${currentUUID}`).css("background-color", `${e.target.value}`);
+    $(`.id-${currentUUID}`).css("background-color", `${e.target.value}`);
     this.lastHighlightColorUsed = e.target.value;
     const annotationObject = this.storageService.findRecordByUUID(currentUUID);
     if (annotationObject) {
@@ -354,7 +354,7 @@ export class BRAnnotationPopover extends LitElement {
     if (!nodes.length) return;
     this.currentAnnotationNodes = nodes;
     const identifier = retrieveUUID(nodes[0]);
-    const selectedQuoteNodes = this.br.$(`.${identifier}`).toArray();
+    const selectedQuoteNodes = this.br.$(`.id-${identifier}`).toArray();
 
     const firstNode = selectedQuoteNodes[0];
     const lastNode = selectedQuoteNodes[selectedQuoteNodes.length - 1];
@@ -404,7 +404,8 @@ export class BRAnnotationPopover extends LitElement {
   }
 
   handleSaveAnnotation() {
-    const inputEle = this.querySelector("#annotateTextArea");
+    console.log("currentAnnotationNodes", this.currentAnnotationNodes);
+    const inputEle = this.querySelector("#annotateTextarea");
     if (!inputEle || !this.currentAnnotationNodes) return;
     if (inputEle.value) {
       const currentUUID = retrieveUUID(this.currentAnnotationNodes[0]);
