@@ -52,6 +52,7 @@ const bookreaderEntries = {
   'ia-bookreader.js': './src/ia-bookreader/ia-bookreader.js',
 
   // Plugins (sorted!)
+  'plugins/plugin.annotations.js': { import: './src/plugins/plugin.annotations.js', dependOn: 'ia-bookreader.js'},
   'plugins/plugin.archive_analytics.js': { import: './src/plugins/plugin.archive_analytics.js', dependOn: 'ia-bookreader.js' },
   'plugins/plugin.autoplay.js': { import: './src/plugins/plugin.autoplay.js', dependOn: 'ia-bookreader.js' },
   'plugins/plugin.chapters.js': { import: './src/plugins/plugin.chapters.js', dependOn: 'ia-bookreader.js' },
