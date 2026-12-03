@@ -162,8 +162,10 @@ export class Navbar {
       },
       full: () => {
         if (this.br.ui == 'embed') {
-          const url = this.br.$('.BRembedreturn a').attr('href');
-          window.open(url);
+          const url = this.br.$('.BRembedreturn a').attr('href') || this.br.bookUrl;
+          if (url) {
+            window.open(url, '_blank', 'noopener');
+          }
         } else {
           this.br.toggleFullscreen();
         }
