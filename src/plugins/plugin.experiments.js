@@ -30,6 +30,9 @@ class ExperimentModel {
 
   enabledLoading = false;
 
+  /** @type {string} Why the last enable attempt failed, if it did */
+  error = '';
+
   /**
    * @param {string} path
    */
@@ -84,7 +87,7 @@ export class ExperimentsPlugin extends BookReaderPlugin {
       enabled = false;
       async enable ({ manual = false }) {
         if (!BookReader.PLUGINS.annotations) {
-          await importAsScript(this.buildAssetPath('plugins/plugin.annotations.js'));
+          await import('./plugin.annotations.js');
         }
         this.br.initializePlugin('annotations');
         this.br.plugins.textSelection.textSelectionManager.selectMenu.highlightAnnotationEnabled = true;
@@ -106,7 +109,7 @@ export class ExperimentsPlugin extends BookReaderPlugin {
       async enable({ manual = false}) {
         if (BookReader.PLUGINS.translate) return;
 
-        await importAsScript(this.buildAssetPath('plugins/plugin.translate.js'));
+        await import('./translate/plugin.translate.js');
         this.br.initializePlugin('translate');
       }
       async disable() {
@@ -172,13 +175,30 @@ export class ExperimentsPlugin extends BookReaderPlugin {
       // Enable any experiments that should be automatically enabled
       if (!experiment.enabled && this.options.autoEnabledExperiments.includes(experiment.name)) {
         experiment.enabled = true;
-        await experiment.enable({ manual: false });
+        await this._enableWithoutToggle(experiment);
       }
     }
 
     this._loadExperimentStates();
     await Promise.resolve();
     this._render();
+  }
+
+  /**
+   * Enables an experiment that wasn't just toggled by the user. A failure
+   * leaves it disabled with an error, and doesn't stop the plugin from
+   * starting.
+   * @param {ExperimentModel} experiment
+   */
+  async _enableWithoutToggle(experiment) {
+    try {
+      await experiment.enable({ manual: false });
+    } catch (e) {
+      console.error(`Error enabling experiment ${experiment.name}`, e);
+      experiment.error = 'Could not be loaded. Try again later.';
+      experiment.enabled = false;
+      this._panel?.requestUpdate();
+    }
   }
 
   /**
@@ -195,7 +215,7 @@ export class ExperimentsPlugin extends BookReaderPlugin {
       if (savedStates[experiment.name] !== undefined) {
         experiment.enabled = savedStates[experiment.name];
         if (experiment.enabled) {
-          experiment.enable({ manual: false });
+          this._enableWithoutToggle(experiment);
         }
       }
     });
@@ -214,17 +234,24 @@ export class ExperimentsPlugin extends BookReaderPlugin {
    */
   async _toggleExperiment(experiment, enabled) {
     experiment.enabledLoading = true;
+    experiment.error = '';
     this.br.plugins.archiveAnalytics?.sendEvent(`BRExperiment-${experiment.name}`, enabled ? 'Enable' : 'Disable');
     this._panel.requestUpdate();
 
-    if (enabled) {
-      await experiment.enable({ manual: true });
-    } else {
-      await experiment.disable();
+    try {
+      if (enabled) {
+        await experiment.enable({ manual: true });
+      } else {
+        await experiment.disable();
+      }
+      experiment.enabled = enabled;
+    } catch (e) {
+      console.error(`Error ${enabled ? 'enabling' : 'disabling'} experiment ${experiment.name}`, e);
+      experiment.error = 'Could not be loaded. Try again later.';
+    } finally {
+      experiment.enabledLoading = false;
+      this._panel.requestUpdate();
     }
-    experiment.enabledLoading = false;
-    experiment.enabled = enabled;
-    this._panel.requestUpdate();
   }
 
   _render() {
@@ -265,6 +292,7 @@ export class BrExperimentsPanel extends LitElement {
           .description="${experiment.description}"
           .enabled="${experiment.enabled}"
           .loading="${experiment.enabledLoading}"
+          .error="${experiment.error}"
           .learnMore="${experiment.learnMore}"
           @toggle="${e => this._dispatchToggle(experiment, e.detail.enabled)}"
         ></br-experiment-toggle>
@@ -298,6 +326,7 @@ export class BrExperimentToggle extends LitElement {
   @property({ type: Boolean }) enabled = false;
   @property({ type: Boolean }) loading = false;
   @property({ type: String }) learnMore = '';
+  @property({ type: String }) error = '';
 
   /**
    * We want to disable the button immediately if loading, but only display
@@ -333,6 +362,7 @@ export class BrExperimentToggle extends LitElement {
           ${this.description}
           ${this.learnMore ? html`<a href="${this.learnMore}" target="_blank">Learn more</a>.` : ''}
         </p>
+        ${this.error ? html`<p role="alert" style="color: #ff9a9a">${this.error}</p>` : ''}
         <div style="display: flex">
           <div style="flex-grow: 1;"></div>
           <button @click="${this._dispatchToggle}" .disabled="${this.loading}">
