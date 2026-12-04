@@ -37,7 +37,7 @@
   "homepage": "https://github.com/internetarchive/bookreader#readme",
   "private": false,
   "dependencies": {
-    "@internetarchive/bergamot-translator": "^0.4.9-ia.1",
+    "@internetarchive/bergamot-translator": "0.4.9-ia.4",
     "@internetarchive/ia-activity-indicator": "^1.0.0",
     "@internetarchive/ia-item-navigator": "^2.2.3",
     "@internetarchive/icon-bookmark": "^1.4.1",
