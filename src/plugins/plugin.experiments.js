@@ -34,13 +34,6 @@ class ExperimentModel {
   error = '';
 
   /**
-   * Loads a plugin's code so it registers with BookReader.PLUGINS.
-   * Set by the experiments plugin before an experiment is enabled.
-   * @type {(pluginName: string) => Promise<void>}
-   */
-  loadPlugin = async () => {};
-
-  /**
    * @param {string} path
    */
   buildAssetPath(path) {
@@ -67,17 +60,6 @@ export class ExperimentsPlugin extends BookReaderPlugin {
 
     /** @type {ExperimentName[]} Experiments enabled by default */
     autoEnabledExperiments: [],
-
-    /**
-     * Loads the code for a plugin an experiment turns on, so that it
-     * registers itself with BookReader.PLUGINS. Defaults to loading the
-     * plugin's script from the assets folder, which only works when
-     * BookReader itself was loaded from its script bundle. An app that
-     * bundles BookReader as ES modules passes its own, e.g.
-     * `(name) => import('@internetarchive/bookreader/esm/plugins/plugin.translate.js')`.
-     * @type {((pluginName: string) => Promise<unknown>) | null}
-     */
-    loadPlugin: null,
   }
 
   /** @type {ExperimentModel[]} */
@@ -105,7 +87,7 @@ export class ExperimentsPlugin extends BookReaderPlugin {
       enabled = false;
       async enable ({ manual = false }) {
         if (!BookReader.PLUGINS.annotations) {
-          await importAsScript(this.buildAssetPath('plugins/plugin.annotations.js'));
+          await import('./plugin.annotations.js');
         }
         this.br.initializePlugin('annotations');
         this.br.plugins.textSelection.textSelectionManager.selectMenu.highlightAnnotationEnabled = true;
@@ -127,7 +109,7 @@ export class ExperimentsPlugin extends BookReaderPlugin {
       async enable({ manual = false}) {
         if (BookReader.PLUGINS.translate) return;
 
-        await this.loadPlugin('translate');
+        await import('./translate/plugin.translate.js');
         this.br.initializePlugin('translate');
       }
       async disable() {
@@ -189,13 +171,6 @@ export class ExperimentsPlugin extends BookReaderPlugin {
       }
 
       experiment.br = this.br;
-      experiment.loadPlugin = async (pluginName) => {
-        if (this.options.loadPlugin) {
-          await this.options.loadPlugin(pluginName);
-        } else {
-          await importAsScript(experiment.buildAssetPath(`plugins/plugin.${pluginName}.js`));
-        }
-      };
 
       // Enable any experiments that should be automatically enabled
       if (!experiment.enabled && this.options.autoEnabledExperiments.includes(experiment.name)) {

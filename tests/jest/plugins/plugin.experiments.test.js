@@ -1,12 +1,25 @@
 import BookReader from '@/src/BookReader.js';
 import { ExperimentsPlugin } from '@/src/plugins/plugin.experiments.js';
 
-/** A stand-in for the translate plugin, so the test doesn't pull in the translation runtime. */
-class FakeTranslatePlugin {
+/** A stand-in for a lazily loaded plugin, so the test doesn't pull in its runtime. */
+class FakePlugin {
   options = { enabled: true };
   setup() {}
   init() {}
 }
+
+// Each mock registers its plugin when "loaded", like the real modules do;
+// throwing from these simulates a failed chunk load.
+const mockLoadTranslate = jest.fn(() => BookReader.registerPlugin('translate', FakePlugin));
+const mockLoadAnnotations = jest.fn(() => BookReader.registerPlugin('annotations', FakePlugin));
+jest.mock('@/src/plugins/translate/plugin.translate.js', () => {
+  mockLoadTranslate();
+  return {};
+});
+jest.mock('@/src/plugins/plugin.annotations.js', () => {
+  mockLoadAnnotations();
+  return {};
+});
 
 /** @type {import('@/src/BookReader.js').default} */
 let br;
@@ -15,96 +28,94 @@ let plugin;
 
 function createPlugin(options = {}) {
   const p = new ExperimentsPlugin(br);
-  p.setup({ availableExperiments: ['translate'], ...options });
+  p.setup({ availableExperiments: ['translate', 'annotateHighlight'], ...options });
   p.init();
   p._panel = { requestUpdate: jest.fn() };
   return p;
 }
 
 const translate = () => plugin.allExperiments.find(e => e.name === 'translate');
+const annotateHighlight = () => plugin.allExperiments.find(e => e.name === 'annotateHighlight');
+const flushPromises = () => new Promise(resolve => setTimeout(resolve, 0));
 
 beforeEach(() => {
+  // Re-evaluate the mocked plugin modules on every import, so each test sees a fresh load
+  jest.resetModules();
   delete BookReader.PLUGINS.translate;
+  delete BookReader.PLUGINS.annotations;
   localStorage.clear();
   jest.spyOn(console, 'error').mockImplementation(() => {});
   br = new BookReader({ imagesBaseURL: '/BookReader/images/' });
   br.shell = { menuProviders: {}, updateMenuContents: jest.fn() };
+  br.plugins.textSelection = { textSelectionManager: { selectMenu: {} } };
   br.initializePlugin = jest.fn();
 });
 
 afterEach(() => {
   jest.restoreAllMocks();
+  mockLoadTranslate.mockClear();
+  mockLoadAnnotations.mockClear();
   delete BookReader.PLUGINS.translate;
+  delete BookReader.PLUGINS.annotations;
 });
 
 describe('loading a plugin for an experiment', () => {
-  test('uses the loadPlugin option, then initializes the plugin', async () => {
-    const loadPlugin = jest.fn(async () => {
-      BookReader.registerPlugin('translate', FakeTranslatePlugin);
-    });
-    plugin = createPlugin({ loadPlugin });
+  test('imports the translate plugin, then initializes it', async () => {
+    plugin = createPlugin();
 
     await plugin._toggleExperiment(translate(), true);
 
-    expect(loadPlugin).toHaveBeenCalledTimes(1);
-    expect(loadPlugin).toHaveBeenCalledWith('translate');
+    expect(mockLoadTranslate).toHaveBeenCalledTimes(1);
     expect(br.initializePlugin).toHaveBeenCalledWith('translate');
     expect(translate().enabled).toBe(true);
     expect(translate().error).toBe('');
   });
 
-  test('does not load anything until the experiment is enabled', () => {
-    const loadPlugin = jest.fn();
-    plugin = createPlugin({ loadPlugin });
+  test('imports the annotations plugin, then initializes it', async () => {
+    plugin = createPlugin();
 
-    expect(loadPlugin).not.toHaveBeenCalled();
+    await plugin._toggleExperiment(annotateHighlight(), true);
+
+    expect(mockLoadAnnotations).toHaveBeenCalledTimes(1);
+    expect(br.initializePlugin).toHaveBeenCalledWith('annotations');
+    expect(br.plugins.textSelection.textSelectionManager.selectMenu.highlightAnnotationEnabled).toBe(true);
+    expect(annotateHighlight().enabled).toBe(true);
+  });
+
+  test('does not load anything until the experiment is enabled', () => {
+    plugin = createPlugin();
+
+    expect(mockLoadTranslate).not.toHaveBeenCalled();
+    expect(mockLoadAnnotations).not.toHaveBeenCalled();
     expect(translate().enabled).toBe(false);
   });
 
   test('loads the plugin once the experiment was saved as enabled', async () => {
     localStorage.setItem('BrExperiments', JSON.stringify({ translate: true }));
-    const loadPlugin = jest.fn(async () => {
-      BookReader.registerPlugin('translate', FakeTranslatePlugin);
-    });
-    plugin = createPlugin({ loadPlugin });
-    await new Promise(resolve => setTimeout(resolve, 0));
+    plugin = createPlugin();
+    await flushPromises();
 
-    expect(loadPlugin).toHaveBeenCalledWith('translate');
+    expect(mockLoadTranslate).toHaveBeenCalledTimes(1);
     expect(br.initializePlugin).toHaveBeenCalledWith('translate');
     expect(translate().enabled).toBe(true);
   });
 
   test('skips loading when the plugin is already registered', async () => {
-    BookReader.registerPlugin('translate', FakeTranslatePlugin);
-    const loadPlugin = jest.fn();
-    plugin = createPlugin({ loadPlugin });
+    BookReader.registerPlugin('translate', FakePlugin);
+    plugin = createPlugin();
 
     await plugin._toggleExperiment(translate(), true);
 
-    expect(loadPlugin).not.toHaveBeenCalled();
+    expect(mockLoadTranslate).not.toHaveBeenCalled();
     expect(br.initializePlugin).not.toHaveBeenCalled();
     expect(translate().enabled).toBe(true);
-  });
-
-  test('without the option, loads the plugin script from the assets folder', async () => {
-    plugin = createPlugin();
-    const appendChild = jest.spyOn(document.head, 'appendChild').mockImplementation((script) => {
-      BookReader.registerPlugin('translate', FakeTranslatePlugin);
-      script.onload();
-      return script;
-    });
-
-    await plugin._toggleExperiment(translate(), true);
-
-    expect(appendChild.mock.calls[0][0].src).toContain('/BookReader/plugins/plugin.translate.js');
-    expect(br.initializePlugin).toHaveBeenCalledWith('translate');
   });
 });
 
 describe('when loading the plugin fails', () => {
   test('stops the loading state, reports the error and stays disabled', async () => {
-    const loadPlugin = jest.fn().mockRejectedValue(new Error('boom'));
-    plugin = createPlugin({ loadPlugin });
+    mockLoadTranslate.mockImplementationOnce(() => { throw new Error('boom'); });
+    plugin = createPlugin();
 
     await plugin._toggleExperiment(translate(), true);
 
@@ -117,35 +128,31 @@ describe('when loading the plugin fails', () => {
   });
 
   test('clears the error on the next attempt', async () => {
-    const loadPlugin = jest.fn()
-      .mockRejectedValueOnce(new Error('boom'))
-      .mockImplementationOnce(async () => {
-        BookReader.registerPlugin('translate', FakeTranslatePlugin);
-      });
-    plugin = createPlugin({ loadPlugin });
+    mockLoadTranslate.mockImplementationOnce(() => { throw new Error('boom'); });
+    plugin = createPlugin();
 
     await plugin._toggleExperiment(translate(), true);
     await plugin._toggleExperiment(translate(), true);
 
+    expect(mockLoadTranslate).toHaveBeenCalledTimes(2);
     expect(translate().error).toBe('');
     expect(translate().enabled).toBe(true);
   });
 
   test('a saved experiment that fails to load ends up disabled', async () => {
+    mockLoadTranslate.mockImplementationOnce(() => { throw new Error('boom'); });
     localStorage.setItem('BrExperiments', JSON.stringify({ translate: true }));
-    plugin = createPlugin({ loadPlugin: jest.fn().mockRejectedValue(new Error('boom')) });
-    await new Promise(resolve => setTimeout(resolve, 0));
+    plugin = createPlugin();
+    await flushPromises();
 
     expect(translate().enabled).toBe(false);
     expect(translate().error).not.toBe('');
   });
 
   test('an auto-enabled experiment that fails to load ends up disabled and the menu still renders', async () => {
-    plugin = createPlugin({
-      autoEnabledExperiments: ['translate'],
-      loadPlugin: jest.fn().mockRejectedValue(new Error('boom')),
-    });
-    await new Promise(resolve => setTimeout(resolve, 0));
+    mockLoadTranslate.mockImplementationOnce(() => { throw new Error('boom'); });
+    plugin = createPlugin({ autoEnabledExperiments: ['translate'] });
+    await flushPromises();
 
     expect(translate().enabled).toBe(false);
     expect(translate().error).not.toBe('');
