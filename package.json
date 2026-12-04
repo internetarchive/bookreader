@@ -65,11 +65,11 @@
     "soundmanager2": "2.97.20170602"
   },
   "devDependencies": {
-    "@babel/core": "7.29.7",
+    "@babel/core": "7.29.13",
     "@babel/eslint-parser": "7.29.9",
     "@babel/plugin-proposal-class-properties": "7.18.6",
     "@babel/plugin-proposal-decorators": "7.29.7",
-    "@babel/preset-env": "7.29.7",
+    "@babel/preset-env": "7.29.14",
     "@iiif/presentation-2": "1.0.4",
     "@iiif/presentation-3": "2.2.4",
     "@open-wc/testing-helpers": "3.0.1",
@@ -89,14 +89,14 @@
     "jest-environment-jsdom": "30.5.2",
     "live-server": "1.2.2",
     "regenerator-runtime": "0.14.1",
-    "sass": "1.105.2",
-    "sass-loader": "17.0.1",
+    "sass": "1.108.2",
+    "sass-loader": "17.1.0",
     "sinon": "22.1.0",
     "svgo": "4.1.0",
     "testcafe": "3.7.8",
     "testcafe-browser-provider-browserstack": "1.15.2",
-    "webpack": "5.112.0",
-    "webpack-cli": "7.2.3"
+    "webpack": "5.113.0",
+    "webpack-cli": "7.3.1"
   },
   "jest": {
     "testEnvironment": "jsdom",
