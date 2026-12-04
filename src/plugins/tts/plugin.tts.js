@@ -225,8 +225,12 @@ export class TtsPlugin extends BookReaderPlugin {
   start(startTTSEngine = true) {
     const checkVoice = this.br.plugins.translate?.translationManager?.active ? toISO6391(this.br.plugins.translate.langToCode) : "";
     const bookVoice = this.ttsEngine.getBestVoice(checkVoice);
+    if (!bookVoice) {
+      this.br.showProgressPopup('No Read Aloud voices are available in your browser.', () => {});
+      return;
+    }
 
-    const voicesMenu = this.br.refs.$BRReadAloudToolbar.find('[name=playback-voice');
+    const voicesMenu = this.br.refs.$BRReadAloudToolbar.find('[name=playback-voice]');
     this.ttsEngine.setVoice(bookVoice.voiceURI);
     voicesMenu.val(bookVoice.voiceURI);
     if (this.br.constModeThumb == this.br.mode)
