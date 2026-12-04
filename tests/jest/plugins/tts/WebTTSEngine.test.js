@@ -111,6 +111,12 @@ describe('WebTTSEngine', () => {
       'com.apple.voice.compact.en-US.Samantha',
     ]);
   });
+
+  test('getVoices should return empty array when no voices are available', () => {
+    speechSynthesis.getVoices = () => [];
+    const voices = WebTTSEngine.prototype.getVoices();
+    expect(voices).toEqual([]);
+  });
 });
 
 describe('WebTTSSound', () => {

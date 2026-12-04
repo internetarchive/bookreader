@@ -107,6 +107,7 @@ export default class WebTTSEngine extends AbstractTTSEngine {
   /** @override */
   getVoices() {
     const allVoices = speechSynthesis.getVoices();
+    if (!allVoices.length) return [];
     const voices = allVoices.filter(WebTTSEngine.isGoodVoice);
     if (allVoices.filter(v => v.default).length != 1 || !voices.some(v => v.default)) {
       // iOS bug where the default system voice is sometimes
