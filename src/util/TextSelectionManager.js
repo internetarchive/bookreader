@@ -491,7 +491,7 @@ class BRSelectMenu extends LitElement {
   @property({type: Boolean})
   copyLinkToHighlightEnabled = true;
 
-  @property({type: Boolean})
+  @property({type: Boolean, reflect: true})
   highlightAnnotationEnabled = true;
 
   /**
