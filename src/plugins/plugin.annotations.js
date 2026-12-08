@@ -1,6 +1,6 @@
 // @ts-check
 import { html, LitElement } from "lit";
-import { customElement, property } from 'lit/decorators.js';
+import { customElement, property } from '../util/lit-decorators.js';
 import { live } from "lit/directives/live.js";
 import { BookReaderTextFragment, getNodeTextLayer, renderHighlight } from "../util/TextSelectionManager.js";
 import '@internetarchive/icon-share';
