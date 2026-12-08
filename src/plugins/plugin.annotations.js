@@ -178,7 +178,7 @@ export class BRAnnotationPopover extends LitElement {
   HIGHLIGHT_GREEN = "#00ff00"
 
   @property({type: String})
-  lastHighlightColorUsed = this.HIGHLIGHT_YELLOW;
+  lastHighlightColorUsed = "#ffff00";
 
   /** @type {HTMLElement[]} */
   currentAnnotationNodes;
