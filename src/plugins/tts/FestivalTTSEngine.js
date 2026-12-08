@@ -18,14 +18,14 @@ export default class FestivalTTSEngine extends AbstractTTSEngine {
     return typeof(soundManager) !== 'undefined' && soundManager.supported();
   }
 
-  /** @param {TTSEngineOptions | { festivalUrl: import('@/src/util/strings.js').StringWithVars }} options */
+  /** @param {TTSEngineOptions | { festivalUrl: import('../../util/strings.js').StringWithVars }} options */
   constructor(options) {
     super(options);
     // $.browsers is sometimes undefined on some Android browsers :/
     // Likely related to when $.browser was moved to npm
     /** @type {'mp3' | 'ogg'} format of audio to get */
     this.audioFormat = $.browser?.mozilla ? 'ogg' : 'mp3'; //eslint-disable-line no-jquery/no-browser
-    /** @type {import('@/src/util/strings.js').StringWithVars} */
+    /** @type {import('../../util/strings.js').StringWithVars} */
     this.festivalUrl = options.festivalUrl;
   }
 

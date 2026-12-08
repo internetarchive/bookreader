@@ -23,7 +23,7 @@ export default class PageChunk {
   }
 
   /**
-   * @param {import('@/src/util/strings.js').StringWithVars} pageChunkUrl
+   * @param {import('../../util/strings.js').StringWithVars} pageChunkUrl
    * @param {number} leafIndex
    * @return {Promise<PageChunk[]>}
    */

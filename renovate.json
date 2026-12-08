@@ -53,6 +53,7 @@
         "sass",
         "sass-loader",
         "svgo",
+        "typescript",
         "webpack",
         "webpack-cli"
       ]
@@ -60,8 +61,6 @@
     {
       "groupName": "dev deps",
       "matchPackageNames": [
-        "@iiif/presentation-2",
-        "@iiif/presentation-3",
         "concurrently",
         "cpx2",
         "http-server",
@@ -73,6 +72,8 @@
     {
       "groupName": "runtime deps",
       "matchPackageNames": [
+        "@iiif/presentation-2",
+        "@iiif/presentation-3",
         "@webcomponents/webcomponentsjs",
         "interactjs",
         "iso-language-codes",

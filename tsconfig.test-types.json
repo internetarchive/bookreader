@@ -1,0 +1,6 @@
+{
+  "extends": "./jsconfig.json",
+  "compilerOptions": { "noEmit": true, "skipLibCheck": true, "strict": true, "types": [] },
+  "include": ["tests/types/*.ts"],
+  "exclude": ["node_modules", "BookReader"]
+}

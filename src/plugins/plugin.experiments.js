@@ -5,7 +5,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { sleep } from '../BookReader/utils.js';
 
 // @ts-ignore
-const BookReader = /** @type {typeof import('@/src/BookReader.js').default} */(window.BookReader);
+const BookReader = /** @type {typeof import('../BookReader.js').default} */(window.BookReader);
 
 /** @typedef {'copyLinkToHighlight' | 'annotateHighlight' | 'translate' | 'hypothesis'} ExperimentName */
 
@@ -23,7 +23,7 @@ class ExperimentModel {
   /** @type {string} */
   learnMore;
 
-  /** @type {import("@/src/BookReader.js").default} */
+  /** @type {import("../BookReader.js").default} */
   br;
 
   assetRoot = '/BookReader/';
