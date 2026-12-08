@@ -104,6 +104,27 @@ describe('Plugin: Search', () => {
     expect(triggeredEvents()).toContain(`${namespace}SearchCallbackError`);
   });
 
+  test('SearchCallbackError event fires when AJAX cannot parse the response', async () => {
+    $.ajax.mockRejectedValueOnce({ status: 200, statusText: 'OK' });
+    br.init();
+    await br.search('foo');
+    expect(triggeredEvents()).toContain(`${namespace}SearchCallbackError`);
+  });
+
+  test('SearchCallbackError event fires when the response has no matches array', async () => {
+    $.ajax.mockResolvedValueOnce('<html>Search unavailable</html>');
+    br.init();
+    await br.search('foo');
+    expect(triggeredEvents()).toContain(`${namespace}SearchCallbackError`);
+  });
+
+  test('An aborted request does not fire SearchCallbackError', async () => {
+    $.ajax.mockRejectedValueOnce({ status: 0, statusText: 'abort' });
+    br.init();
+    await br.search('foo');
+    expect(triggeredEvents()).not.toContain(`${namespace}SearchCallbackError`);
+  });
+
   test('SearchCallbackNotIndexed event fires when AJAX search returns false indexed value', async () => {
     $.ajax = jest.fn().mockImplementation(() => {
       return Promise.resolve({
