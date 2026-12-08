@@ -78,9 +78,13 @@ export default class WebTTSEngine extends AbstractTTSEngine {
           ],
         });
 
-        navigator.mediaSession.setPositionState({
-          duration: Infinity,
-        });
+        try {
+          navigator.mediaSession.setPositionState({
+            duration: Infinity,
+          });
+        } catch (e) {
+          // Safari rejects a non-finite duration; the rest of the media session still works
+        }
 
         navigator.mediaSession.setActionHandler('play', () => {
           audio.play();
