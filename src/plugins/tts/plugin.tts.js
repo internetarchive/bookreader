@@ -350,7 +350,9 @@ export class TtsPlugin extends BookReaderPlugin {
     // It behaves weird if used in thumb mode
     if (this.br.constModeThumb == this.br.mode) return;
 
-    const highlightRect = $(`.pagediv${chunk.leafIndex} .ttsHiliteLayer rect`).last()?.[0];
+    // br.$ searches inside the BookReader element, so it also works when BookReader is in a shadow root
+    const highlightRect = this.br.$(`.pagediv${chunk.leafIndex} .ttsHiliteLayer rect`).last()?.[0];
+    if (!highlightRect) return;
     this.br.scrollIntoView(highlightRect, {
       block: 'center',
       inline: 'center',
