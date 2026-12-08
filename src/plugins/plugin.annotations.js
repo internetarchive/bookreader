@@ -9,7 +9,7 @@ import "../util/OlPopover.js";
 import { BookReaderPlugin } from "../BookReaderPlugin.js";
 
 // @ts-ignore
-const BookReader = /** @type {typeof import('@/src/BookReader.js').default} */(window.BookReader);
+const BookReader = /** @type {typeof import('../BookReader.js').default} */(window.BookReader);
 
 const BR_HIGHLIGHTS_LOCAL_STORAGE_KEY = "BRhighlightStorage";
 

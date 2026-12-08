@@ -4,11 +4,11 @@ import { BookReaderPlugin } from '../../BookReaderPlugin.js';
 import { customElement, property, query } from 'lit/decorators.js';
 import { TranslationManager } from "./TranslationManager.js";
 import { hasLocalStorage, toISO6391, toNativeName } from '../tts/utils.js';
-import { sortBy } from '../../../src/BookReader/utils.js';
-import { TextSelectionManager } from '../../../src/util/TextSelectionManager.js';
+import { sortBy } from '../../BookReader/utils.js';
+import { TextSelectionManager } from '../../util/TextSelectionManager.js';
 
 // @ts-ignore
-const BookReader = /** @type {typeof import('@/src/BookReader.js').default} */(window.BookReader);
+const BookReader = /** @type {typeof import('../../BookReader.js').default} */(window.BookReader);
 
 const RECENT_LANGUAGES_KEY = 'BrTranslateRecentLanguages';
 const MAX_RECENT_LANGUAGES = 3;
