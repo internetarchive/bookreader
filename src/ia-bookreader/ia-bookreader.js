@@ -7,6 +7,8 @@
 
 import { LitElement, html, css } from 'lit';
 
+// Loads the BookReader core (defines window.BookReader), so this is the one entrypoint
+import '../BookReader.js';
 import '@internetarchive/ia-item-navigator';
 import '@internetarchive/modal-manager';
 import { SharedResizeObserver } from '@internetarchive/shared-resize-observer';
@@ -229,6 +231,8 @@ export class IaBookReader extends LitElement {
   /** Creates modal DOM & attaches to `<body>` */
   setModalManager() {
     /** @type {ModalManager} */
+    // modal-manager is a page-wide singleton appended to <body>, so a document-level lookup is intended
+    // eslint-disable-next-line no-restricted-properties
     let modalManager = document.querySelector('modal-manager');
     if (!modalManager) {
       modalManager = /** @type {ModalManager} */(document.createElement('modal-manager'));
