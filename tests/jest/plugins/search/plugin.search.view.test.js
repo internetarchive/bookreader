@@ -72,6 +72,23 @@ afterEach(() => {
 });
 
 describe('View: Plugin: Search', () => {
+  describe('Toolbar search', () => {
+    test('is built when the toolbar is shown', () => {
+      br.init();
+      const { toolbarSearch } = br.plugins.search.searchView.dom;
+      expect(toolbarSearch).toBeInstanceOf(HTMLElement);
+      expect(toolbarSearch.querySelector('form.BRbooksearch')).not.toBeNull();
+    });
+
+    test('is not built when the toolbar is hidden', () => {
+      br = new BookReader({ showToolbar: false });
+      br.showProgressPopup = jest.fn();
+      br.init();
+      expect(br.plugins.search.searchView.dom.toolbarSearch).toBeNull();
+      expect(document.querySelector('.BRbooksearch')).toBeNull();
+    });
+  });
+
   describe("Search results navigation bar", () => {
     test('Search Results callback creates the results nav', () => {
       br.init();
@@ -126,6 +143,32 @@ describe('View: Plugin: Search', () => {
         br.plugins.search.searchView.clearSearchFieldAndResults();
         expect(eventNameTriggered).toEqual('SearchResultsCleared');
       });
+    });
+  });
+
+  describe('renderModalMessage', () => {
+    test('appends the modal to the BookReader element', () => {
+      br.init();
+      br.plugins.search.searchView.renderModalMessage('No matches were found.');
+
+      const modal = document.querySelector('#BookReader > .search_modal');
+      expect(modal).not.toBeNull();
+      expect(modal.textContent).toEqual('No matches were found.');
+    });
+
+    test('appends the modal when `el` is an element inside a shadow root', () => {
+      document.body.innerHTML = '<div id="host"></div>';
+      const shadowRoot = document.querySelector('#host').attachShadow({ mode: 'open' });
+      const brEl = document.createElement('div');
+      shadowRoot.append(brEl);
+
+      br = new BookReader({ el: brEl });
+      br.initToolbar = jest.fn();
+      br.showProgressPopup = jest.fn();
+      br.init();
+      br.plugins.search.searchView.renderModalMessage('No matches were found.');
+
+      expect(brEl.querySelector(':scope > .search_modal').textContent).toEqual('No matches were found.');
     });
   });
 });

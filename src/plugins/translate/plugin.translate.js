@@ -3,13 +3,34 @@ import { css, html, LitElement } from 'lit';
 import { BookReaderPlugin } from '../../BookReaderPlugin.js';
 import { customElement, property, query } from 'lit/decorators.js';
 import { TranslationManager } from "./TranslationManager.js";
-import { toISO6391, toNativeName } from '../tts/utils.js';
+import { hasLocalStorage, toISO6391, toNativeName } from '../tts/utils.js';
 import { sortBy } from '../../../src/BookReader/utils.js';
 import { TextSelectionManager } from '../../../src/util/TextSelectionManager.js';
-import '@internetarchive/ia-activity-indicator';
 
 // @ts-ignore
 const BookReader = /** @type {typeof import('@/src/BookReader.js').default} */(window.BookReader);
+
+const RECENT_LANGUAGES_KEY = 'BrTranslateRecentLanguages';
+const MAX_RECENT_LANGUAGES = 3;
+
+/** @returns {string[]} language codes, most recent first */
+export function loadRecentLanguages() {
+  try {
+    const codes = hasLocalStorage() && JSON.parse(localStorage.getItem(RECENT_LANGUAGES_KEY));
+    return Array.isArray(codes) ? codes : [];
+  } catch {
+    return [];
+  }
+}
+
+/** @param {string[]} codes */
+function saveRecentLanguages(codes) {
+  try {
+    if (hasLocalStorage()) localStorage.setItem(RECENT_LANGUAGES_KEY, JSON.stringify(codes));
+  } catch {
+    // Storage full or blocked; recent languages just won't persist
+  }
+}
 
 export class TranslatePlugin extends BookReaderPlugin {
 
@@ -60,6 +81,12 @@ export class TranslatePlugin extends BookReaderPlugin {
    */
   loadingModel = true;
 
+  /** @type {{loaded: number, total: number}} bytes of the language model(s) downloaded so far */
+  downloadProgress = {loaded: 0, total: 0};
+
+  /** @type {AbortController | null} */
+  _downloadController = null;
+
   textSelectionManager = new TextSelectionManager('.BRtranslateLayer', this.br, {selectionElement: [".BRlineElement"]}, 1);
 
   async init() {
@@ -105,8 +132,54 @@ export class TranslatePlugin extends BookReaderPlugin {
     await this.translationManager.initWorker();
     // Note await above lets _render function properly, since it gives the browser
     // time to render the rest of bookreader, which _render depends on
-    this.langToCode = this.translationManager.toLanguages[0].code;
+    this.langToCode = this.getDefaultToLanguage();
     this._render();
+  }
+
+  /**
+   * The most recently used "To" language, else the first of the browser's languages
+   * we have a model for, else the first available language (English)
+   * @returns {string}
+   */
+  getDefaultToLanguage() {
+    const available = this.translationManager.toLanguages.map(lang => lang.code);
+    const baseLanguage = (code) => code.split('-')[0].toLowerCase();
+    const candidates = [...loadRecentLanguages(), ...(navigator.languages || [navigator.language])];
+    for (const candidate of candidates) {
+      const match = available.find(code => code.toLowerCase() === candidate.toLowerCase())
+        || available.find(code => baseLanguage(code) === baseLanguage(candidate));
+      if (match) return match;
+    }
+    return available[0];
+  }
+
+  /** Downloads the model(s) for the current language pair, showing progress in the panel */
+  async loadTranslationModels() {
+    this._downloadController?.abort();
+    if (!this.userToggleTranslate) return;
+    if (this.langFromCode == this.langToCode) {
+      this.loadingModel = false;
+      this._render();
+      return;
+    }
+
+    const controller = this._downloadController = new AbortController();
+    this.loadingModel = true;
+    this.downloadProgress = {loaded: 0, total: 0};
+    this._render();
+    try {
+      await this.translationManager.loadTranslationModels(this.langFromCode, this.langToCode, {
+        signal: controller.signal,
+        onProgress: (loaded, total) => {
+          this.downloadProgress = {loaded, total};
+          if (this._panel) this._panel.downloadProgress = this.downloadProgress;
+        },
+      });
+      this.loadingModel = false;
+      this._render();
+    } catch (err) {
+      if (!controller.signal.aborted) console.error(`Could not load the ${this.langFromCode}-${this.langToCode} translation model`, err);
+    }
   }
 
   /** @param {HTMLElement} page*/
@@ -189,11 +262,13 @@ export class TranslatePlugin extends BookReaderPlugin {
 
       if (paragraph.textContent.length !== 0) {
         const pagePriority = parseFloat(pageIndex) + priority + pidx;
-        this.translationManager.getTranslationModel(this.langFromCode, this.langToCode).then(() => {
-          this._panel.loadingModel = false;
-          this.loadingModel = false;
-        });
-        const translatedText = await this.translationManager.getTranslation(this.langFromCode, this.langToCode, pageIndex, pidx, paragraph.textContent, pagePriority);
+        let translatedText;
+        try {
+          translatedText = await this.translationManager.getTranslation(this.langFromCode, this.langToCode, pageIndex, pidx, paragraph.textContent, pagePriority);
+        } catch {
+          // Cancelled, e.g. translation was turned off while waiting
+          return;
+        }
         // prevent duplicate spans from appearing if exists
         translatedParagraph.firstElementChild?.remove();
 
@@ -242,8 +317,9 @@ export class TranslatePlugin extends BookReaderPlugin {
   }
 
   clearAllTranslations() {
-    document.querySelectorAll('.BRtranslateLayer').forEach(el => el.remove());
-    document.querySelectorAll('.showingTranslation').forEach(el => el.classList.remove('showingTranslation'));
+    const brEl = this.br.refs.$br[0];
+    brEl.querySelectorAll('.BRtranslateLayer').forEach(el => el.remove());
+    brEl.querySelectorAll('.showingTranslation').forEach(el => el.classList.remove('showingTranslation'));
   }
 
   /**
@@ -292,6 +368,7 @@ export class TranslatePlugin extends BookReaderPlugin {
 
     console.log(this.langFromCode, this.langToCode);
     this._render();
+    this.loadTranslationModels();
     if (this.langFromCode !== this.langToCode) {
       this.translateActivePageContainerElements();
     }
@@ -301,6 +378,7 @@ export class TranslatePlugin extends BookReaderPlugin {
     this.clearAllTranslations();
     this.langToCode = e.detail.value;
     this._render();
+    this.loadTranslationModels();
     this.translateActivePageContainerElements();
   }
 
@@ -318,11 +396,14 @@ export class TranslatePlugin extends BookReaderPlugin {
 
     this._render();
     if (!this.userToggleTranslate) {
+      this._downloadController?.abort();
+      this.translationManager.cancelTranslations();
       this.clearAllTranslations();
       this.br.trigger('translationDisabled', { });
       this.textSelectionManager.detach();
     } else {
       this.br.trigger('translationEnabled', { });
+      this.loadTranslationModels();
       this.translateActivePageContainerElements();
       this.textSelectionManager.attach();
     }
@@ -349,6 +430,7 @@ export class TranslatePlugin extends BookReaderPlugin {
         this._panel.detectedToLang = this.langToCode;
         this._panel.detectedFromLang = this.langFromCode;
         this._panel.loadingModel = this.loadingModel;
+        this._panel.downloadProgress = this.downloadProgress;
         this._panel.sourceLanguageSupported = this.isSourceLanguageSupported();
       }
       }"
@@ -362,6 +444,7 @@ export class TranslatePlugin extends BookReaderPlugin {
         .detectedFromLang=${this.langFromCode}
         .detectedToLang=${this.langToCode}
         .loadingModel=${this.loadingModel}
+        .downloadProgress=${this.downloadProgress}
         .sourceLanguageSupported=${this.isSourceLanguageSupported()}
         class="translate-panel"
       />`,
@@ -381,7 +464,9 @@ export class BrTranslatePanel extends LitElement {
   @property({ type: String }) detectedFromLang = '';
   @property({ type: String }) detectedToLang = '';
   @property({ type: Boolean }) loadingModel;
+  @property({ type: Object }) downloadProgress = {loaded: 0, total: 0}; // bytes
   @property({ type: Boolean }) sourceLanguageSupported = true;
+  @property({ type: Array }) recentToLanguages = loadRecentLanguages(); // Codes of recently chosen "To" languages, most recent first
 
   @query('#lang-from') langFromDropdown;
   @query('#lang-to') langToDropdown;
@@ -400,6 +485,43 @@ export class BrTranslatePanel extends LitElement {
       margin: 10px 0;
       background-color: rgba(255, 186, 8, 0.18);
       color: #ffe7a3;
+    }
+
+    .lang-models-loading {
+      padding: 0 10px;
+      text-align: center;
+    }
+
+    .download-card {
+      padding: 12px;
+      border-radius: 8px;
+      background-color: rgba(255, 255, 255, 0.08);
+      text-align: left;
+    }
+
+    .download-card__title {
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .download-card__status {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    .download-card__bar {
+      height: 4px;
+      margin-top: 12px;
+      border-radius: 2px;
+      overflow: hidden;
+      background-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .download-card__bar-fill {
+      height: 100%;
+      background-color: #6fb3ff;
     }
   `;
 
@@ -421,20 +543,14 @@ export class BrTranslatePanel extends LitElement {
         <label>
           <span style="font-size: 12px;color: #ccc;">Translate To</span>
           <select id="lang-to" name="to" class="lang-select" style="display:block; width:100%;" @change="${this._onLangToChange}">
-          ${sortBy(this.toLanguages, ((lang) => lang.name.toLowerCase()
-    )).map((lang) => {
-      return html`<option value="${lang.code}" 
-                        ?selected=${lang.code == this.detectedToLang}
-                        > ${lang.name ? lang.name : lang.code} </option>`;
-    })
-          }
+          ${this._renderToLanguageOptions()}
           </select>
         </label>
       </div>
 
       <div class="panel panel--start" style="text-align: right;padding: 0 10px;/*! font-size: 18px; */margin-top: 10px;">
         <button class="start-translation-brn" @click="${this._toggleTranslation}" ?disabled=${!this.sourceLanguageSupported}>
-              ${this.userTranslationActive ? "Stop Translating" : "Translate"}
+              ${this._toggleButtonLabel()}
             </button>
       </div>
 
@@ -447,11 +563,11 @@ export class BrTranslatePanel extends LitElement {
           </summary>
           <select id="lang-from" name="from" class="lang-select" value=${this.detectedFromLang} @change="${this._onLangFromChange}" style="width:65%; margin-top: 3%; margin-bottom: 3%">
           ${sortBy(this.fromLanguages, ((lang) => lang.name.toLowerCase()
-          )).map((lang) => {
-            return html`<option value="${lang.code}"
+    )).map((lang) => {
+      return html`<option value="${lang.code}"
                       ?selected=${lang.code == this.detectedFromLang}
                       >${lang.name ? lang.name : lang.code} </option>`;
-          })
+    })
           }
           </select>
         </details>
@@ -481,7 +597,6 @@ export class BrTranslatePanel extends LitElement {
     if (this._getSelectedLang('to') !== this._getSelectedLang('from')) {
       this.prevSelectedLang = this._getSelectedLang('from');
     }
-    this.loadingModel = true;
     this.detectedFromLang = event.target.value;
   }
 
@@ -497,8 +612,37 @@ export class BrTranslatePanel extends LitElement {
     if (this._getSelectedLang('from') !== event.target.value) {
       this.prevSelectedLang = this._getSelectedLang('from');
     }
-    this.loadingModel = true;
     this.detectedToLang = event.target.value;
+
+    this.recentToLanguages = [event.target.value, ...this.recentToLanguages.filter(code => code !== event.target.value)]
+      .slice(0, MAX_RECENT_LANGUAGES);
+    saveRecentLanguages(this.recentToLanguages);
+  }
+
+  /**
+   * "To" language options, with recently used languages in their own group at the top
+   */
+  _renderToLanguageOptions() {
+    const option = (lang, selected) => html`<option value="${lang.code}" ?selected=${selected}>${lang.name || lang.code}</option>`;
+    const allLanguages = sortBy(this.toLanguages, (lang) => lang.name.toLowerCase());
+    const recentLanguages = this.recentToLanguages
+      .map(code => this.toLanguages.find(lang => lang.code === code))
+      .filter(Boolean);
+
+    if (!recentLanguages.length) {
+      return allLanguages.map(lang => option(lang, lang.code == this.detectedToLang));
+    }
+
+    // Recent languages also stay in the full list, but are only marked selected in the "Recent" group
+    const selectedIsRecent = recentLanguages.some(lang => lang.code == this.detectedToLang);
+    return html`
+      <optgroup label="Recent">
+        ${recentLanguages.map(lang => option(lang, lang.code == this.detectedToLang))}
+      </optgroup>
+      <optgroup label="All languages">
+        ${allLanguages.map(lang => option(lang, !selectedIsRecent && lang.code == this.detectedToLang))}
+      </optgroup>
+    `;
   }
 
   _getSelectedLang(type) {
@@ -532,6 +676,11 @@ export class BrTranslatePanel extends LitElement {
     this.dispatchEvent(toggleTranslateEvent);
   }
 
+  _toggleButtonLabel() {
+    if (!this.userTranslationActive) return "Translate";
+    return this.loadingModel ? "Cancel" : "Stop Translating";
+  }
+
   // TODO: Hardcoded warning message for now but should add more statuses
   _statusWarning() {
     if (!this.sourceLanguageSupported) {
@@ -546,9 +695,17 @@ export class BrTranslatePanel extends LitElement {
   _languageModelStatus() {
     if (this.userTranslationActive) {
       if (this.loadingModel) {
+        const {loaded, total} = this.downloadProgress;
+        const pairName = `${toNativeName(this.detectedFromLang) || this.detectedFromLang} → ${toNativeName(this.detectedToLang) || this.detectedToLang}`;
         return html`
-        <ia-activity-indicator mode="processing" style="display:block; width: 40px; height: 40px; margin: 0 auto;"></ia-activity-indicator>
-        <p>Downloading language model</p>
+        <div class="download-card">
+          <div class="download-card__title" title="Downloading ${pairName}">Downloading ${pairName}</div>
+          <div class="download-card__status">${total ? `${(total / 1e6).toFixed(1)} MB` : "\u00a0"}</div>
+          <div class="download-card__bar" role="progressbar" aria-label="Language model download"
+            aria-valuemin="0" aria-valuemax=${total} aria-valuenow=${loaded}>
+            <div class="download-card__bar-fill" style="width: ${total ? (loaded / total) * 100 : 0}%"></div>
+          </div>
+        </div>
         `;
       }
       return html`<p>Language model loaded</p>`;

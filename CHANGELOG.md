@@ -1,3 +1,44 @@
+# 5.0.0-122
+- Feature: Translate shows the model download progress, size and a Cancel button instead of a spinner @cdrini
+- Feature: Translate defaults to the last used or browser language, and lists recently used languages at the top @cdrini
+- Alpha: New "Highlight and annotate" experiment for creating private highlights and annotations @schu96
+- Fix: Translating to Korean/Japanese/Chinese timing out @cdrini
+- Fix: Translation stopped showing its spinner too early for language pairs without English (e.g. fr → de) @cdrini
+- Fix: Infinite recursion when flipping into a 2up spread that ends an unviewable range on its left page @cdrini
+- Fix: Experiment plugins now load with `import()` so they work in the ESM build @jbuckner
+- Fix: Exclude iOS joke voices from ReadAloud @cdrini
+- Dev: Fix e2e tests hanging on Chrome 158; cap e2e job at 15 minutes @cdrini
+- Dev: Update build, dev, and test dependencies @cdrini
+
+# 5.0.0-121
+- Fix: Copy link to highlight now only includes page number and text parameters @cdrini
+
+# 5.0.0-120
+- Fix: Copy link to highlight fixes for borrowable books @cdrini
+
+# 5.0.0-119
+- Dev: Support passing in an html element as `el` instead of only a selector @jbuckner
+- Dev: Fix height propagation through ia-bookreader shell @jbuckner
+- Dev: Add an ESM build for consumers who want to bundle BookReader themselves @cdrini
+    - You can now import bookreader like so:
+        ```js
+        import '@internetarchive/bookreader'  // ia-bookreader web component and window.BookReader constructor
+        import '@internetarchive/esm/plugins/plugin.text_selection.js'  // import specific plugins
+        ```
+
+        These import can be used in esm build tools like vite to correctly handle third-party package deduplication.
+    - Breaking change: You can no longer import BookReader.js alone ; import ia-bookreader.js which defines window.BookReader
+    - Breaking change: ia-bookreader-bundle.js has been renamed to ia-bookreader.js and now included BookReader core. You no longer need to import both, only ia-bookreader.js
+- Dev: Replace global query selectors with bound ones for shadow DOM @cdrini
+- Dev: Handle Selection.isCollapsed failing in shadow DOM on webkit @jbuckner
+- Dev: Update test, dev, and build dependencies @cdrini
+
+# 5.0.0-118
+- Perf: Use text layer for ReadAloud if possible @cdrini
+- Fix: Hash url mode on pages with custom `<base>` @jbuckner
+- Dev: Make Navbar work from shadow DOM @jbuckner
+- Dev: Update dev and build dependencies
+
 # 5.0.0-117
 - Fix: Scroll left position jitters when fullscreen on mobile @cdrini
 - Fix: ReadAloud/Copy link to highlight "scroll into view" causing body scroll @cdrini

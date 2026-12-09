@@ -11,7 +11,6 @@ import '@internetarchive/icon-ellipses';
 import { isIOS, isAndroid } from './browserSniffing.js';
 import { genAt, genFilter } from './generators.js';
 
-const BR_HIGHLIGHTS_LOCAL_STORAGE_KEY = "BRhighlightStorage";
 const MAX_FULL_QUOTE_URL_CHARS = 80;
 const TRUNCATED_QUOTE_WORD_COUNT = 3;
 
@@ -26,6 +25,10 @@ export class TextSelectionManager {
 
   get selectMenuEnabled() {
     return this.br.plugins.experiments?.isEnabled('copyLinkToHighlight') || this.br.plugins.experiments?.isEnabled('annotateHighlight');
+  }
+
+  get annotationsMenuEnabled() {
+    return this.br.plugins.experiments?.isEnabled('annotateHighlight');
   }
 
   /**
@@ -73,6 +76,10 @@ export class TextSelectionManager {
         this.hideSelectMenu();
       }
     }).attach();
+    // Need to add the BRSelectMenu into the DOM since BRAnnotationIndicator is tied to it and should be ready to load highlights + annotation indicators?
+    if (!this.selectMenu.isConnected) {
+      document.body.append(this.selectMenu);
+    }
   }
 
   // Need attach + detach methods to toggle w/ Translation plugin
@@ -473,13 +480,18 @@ class BRSelectMenu extends LitElement {
   @query('#br-select-copy-link-option')
   copyLinkOption;
 
+  /** @type {import('../plugins/plugin.annotations.js').BookReaderTextSelectionMenuOptions[]} */
+  primaryOptions = [];
+  /** @type {import('../plugins/plugin.annotations.js').BookReaderTextSelectionMenuOptions[]} */
+  secondaryOptions = [];
+
   @property({type: Boolean, reflect: true})
   open = false;
 
   @property({type: Boolean})
   copyLinkToHighlightEnabled = true;
 
-  @property({type: Boolean})
+  @property({type: Boolean, reflect: true})
   highlightAnnotationEnabled = true;
 
   /**
@@ -541,36 +553,6 @@ class BRSelectMenu extends LitElement {
     `;
   }
 
-  renderRemoveOption() {
-    return html`
-      <br-menu-option
-        @click=${this.handleDeleteHighlight}
-        icon="share"
-        label="Delete Highlight and Annotation"
-      ></br-menu-option>
-    `;
-  }
-
-  renderAddAnnotationOption() {
-    return html`
-      <br-menu-option
-        @click=${this.handleAddAnnotation}
-        icon="edit-pencil"
-        label="Annotate"
-      ></br-menu-option>
-    `;
-  }
-
-  renderHighlightOption() {
-    return html`
-      <br-menu-option
-        @click=${this.handleHighlightSave}
-        icon="edit-pencil"
-        label="Highlight Selection"
-      ></br-menu-option>
-    `;
-  }
-
   renderShowMoreOption() {
     return html`
       <br-menu-option
@@ -583,41 +565,35 @@ class BRSelectMenu extends LitElement {
     `;
   }
 
-  renderLocalStorageOptions() {
-    return html`
-      <br-menu-option
-        @click=${this.renderSavedHighlights}
-        icon="share"
-        label="Load Highlights"
-      ></br-menu-option>
-      <br-menu-option
-        @click=${() => {window.localStorage.removeItem(BR_HIGHLIGHTS_LOCAL_STORAGE_KEY);}}
-        icon="share"
-        label="Remove Stored Highlights"
-      ></br-menu-option>`;
-  }
-
   renderDefaultOptions() {
     return html`
       ${this.copyLinkToHighlightEnabled ? this.renderCopyLinkToHighlightOption() : ''}
-      ${this.highlightAnnotationEnabled && !this.nodesForRemoval ? this.renderHighlightOption() : ''}
-      ${this.nodesForRemoval ? this.renderRemoveOption() : ''}
     `;
   }
 
-  renderExtendedOptions() {
-    return html`
-    ${this.renderDefaultOptions()}
-    ${this.renderLocalStorageOptions()}
-    `;
+  /** @param {import('../plugins/plugin.annotations.js').BookReaderTextSelectionMenuOptions[]} */
+  renderAdditionalOptions(options) {
+    const output = [];
+    for (const option of options) {
+      output.push(html`
+        <br-menu-option
+          @click=${option.handler}
+          icon=${option.icon}
+          label=${option.label}
+        ></br-menu-option>
+      `);
+    }
+    return output;
   }
 
   render() {
     const hasMoreOptions = this.br.plugins.experiments?.isEnabled('annotateHighlight');
     // TODO change the second button to use a different icon
     return html`
-    ${this.showExtended ? this.renderExtendedOptions() : this.renderDefaultOptions()}
-    ${!this.showExtended && hasMoreOptions ? this.renderShowMoreOption() : ""}
+      ${this.renderDefaultOptions()}
+      ${this.renderAdditionalOptions(this.primaryOptions)}
+      ${!this.showExtended && hasMoreOptions ? this.renderShowMoreOption() : ''}
+      ${this.showExtended ? this.renderAdditionalOptions(this.secondaryOptions) : ''}
     `;
   }
 
@@ -628,28 +604,17 @@ class BRSelectMenu extends LitElement {
     e.preventDefault();
     const currentSelection = /** @type {Selection} */ (window.getSelection());
     const range = currentSelection.getRangeAt(0);
-    const textLayer = this.getNodeTextLayer(range.startContainer);
+    const textLayer = getNodeTextLayer(range.startContainer);
     if (!textLayer) {
       console.warn("No text layer found for selection");
       return;
     }
     const textFragment = BookReaderTextFragment.fromSelection(currentSelection, [textLayer]);
-
-    const currentParams = new URLSearchParams(this.br.readQueryString());
-    if (currentParams.has('text')) currentParams.delete('text');
-
-    let linkToHighlightParams = currentParams.toString();
-    // Use custom toUrlString, which decodes the delimiters for better readability
-    linkToHighlightParams += (linkToHighlightParams ? '&' : '') + `text=${textFragment.toUrlString()}`;
-
-    const currentUrl = window.location;
-    const pageNum = textFragment.pageNumber || `n${textFragment.pageIndex}`;
-    const adjustedUrlPageNumPath = currentUrl.pathname.replace(/((?:^|[#/])page)\/[^/]+/, `$1/${pageNum}`);
-    const hash = currentUrl.hash ? currentUrl.hash.replace(/((?:^|[#/])page)\/[^/]+/, `$1/${pageNum}`) : '';
-    const linkToHighlight = `${currentUrl.origin}${adjustedUrlPageNumPath}?${linkToHighlightParams}${hash}`;
+    const linkToHighlight = textFragment.toUrl();
 
     await navigator.clipboard.writeText(linkToHighlight);
     this.copyLinkOption?.showTemporaryText('Copied!');
+    this.br.trigger('copyLinkToHighlight', { textFragment, link: linkToHighlight });
   }
 
   /**
@@ -658,124 +623,6 @@ class BRSelectMenu extends LitElement {
   toggleExtendedMenu(e) {
     e.preventDefault();
     this.showExtended = !this.showExtended;
-  }
-
-  /**
-   * Returns the closest BRtextLayer element on the page that contains the target node
-   * @param {Node} node
-   * @returns {Element | null}
-   */
-  getNodeTextLayer(node) {
-    if (!node) return null;
-    const element = node instanceof Element ? node : node.parentElement;
-    return element?.closest('.BRtextLayer') ?? null;
-  }
-
-  /**
-   * Retrieves the current selected text on the page and serializes the quote contents + context
-   * The selection is also changed in the DOM to highlight the words
-   */
-  handleHighlightSave() {
-    const currentSelection = window.getSelection();
-    const start = currentSelection.direction === 'backward' ? currentSelection.focusNode.parentElement : currentSelection.anchorNode.parentElement;
-    const textLayer = this.getNodeTextLayer(start);
-    const highlight = BookReaderTextFragment.fromSelection(currentSelection, [textLayer.parentElement]);
-    highlight.uuid = `id-${crypto.randomUUID().split("-")[4]}`;
-    const highlights = this.loadHighlightsFromLocalStorage();
-    highlights.push(highlight);
-    this.saveToLocalStorage(highlights);
-    this.renderSavedHighlights();
-  }
-
-  handleAddAnnotation(e) {
-    // TODO
-  }
-
-  handleDeleteHighlight() {
-    if (this.nodesForRemoval) {
-      const uuid = retrieveUUID(this.nodesForRemoval[0]);
-      for (const ele of this.nodesForRemoval) {
-        const tempText = ele.textContent;
-        const parent = ele.parentElement;
-        if (parent.classList.contains('BRwordElement') || parent.classList.contains('BRspace')) {
-          ele.remove();
-          parent.textContent = tempText;
-        } else {
-          console.log("This element did not match removal criteria:", parent, ele);
-        }
-      }
-      this.deleteHighlight(uuid);
-      this.clearNodesForRemoval();
-    } else {
-      console.log("there is nothing to remove");
-    }
-  }
-
-  /**
-   * @param {string} uuid
-   */
-  deleteHighlight(uuid) {
-    const highlights = this.loadHighlightsFromLocalStorage();
-    for (let idx = 0; idx < highlights.length; idx++) {
-      if (highlights[idx].uuid === uuid) {
-        highlights.splice(idx, 1);
-        this.saveToLocalStorage(highlights);
-        return;
-      }
-    }
-  }
-
-  /**
-   * Saves all the highlights in an array to localStorage
-   * @param {BookReaderSavedHighlight[]} highlights
-   */
-  saveToLocalStorage(highlights) {
-    window.localStorage.setItem(BR_HIGHLIGHTS_LOCAL_STORAGE_KEY, JSON.stringify(highlights.map(hl => hl.toJSON())));
-  }
-
-  /**
-   * @returns {BookReaderSavedHighlight[]}
-   */
-  loadHighlightsFromLocalStorage() {
-    return JSON.parse(window.localStorage.getItem(BR_HIGHLIGHTS_LOCAL_STORAGE_KEY) || "[]")
-      .map(item => BookReaderTextFragment.fromJSON(item));
-  }
-
-  renderSavedHighlights() {
-    for (const hl of this.loadHighlightsFromLocalStorage()) {
-      const textLayer = /** @type {HTMLElement} */ (this.br.$(`.pagediv${hl.pageIndex} .BRtextLayer`)[0]);
-      if (!textLayer) continue;
-      renderHighlight(textLayer, hl);
-      // Attach click behaviour here? Only need one handler per text layer
-      $(textLayer)
-        .off('mouseup.BRHighlightClick')
-        .on('mouseup.BRHighlightClick', (e) => {
-          if (!e.target.classList.contains("BRhighlight")) return;
-          e.stopPropagation();
-          this.handleHighlightClick(e.target);
-        });
-    }
-  }
-
-  /**
-   * @param {HTMLElement} target
-   */
-  handleHighlightClick(target) {
-    const textLayer = this.getNodeTextLayer(target);
-    const identifier = retrieveUUID(target);
-    const selectedQuoteNodes = textLayer.querySelectorAll(`.${identifier}`);
-
-    const firstNode = selectedQuoteNodes[0];
-    const lastNode = selectedQuoteNodes[selectedQuoteNodes.length - 1];
-
-    const highlightRange = document.createRange();
-    highlightRange.setStart(firstNode, 0);
-    highlightRange.setEnd(lastNode, 1);
-
-    const currentSelection = window.getSelection();
-    currentSelection.removeAllRanges();
-    currentSelection.addRange(highlightRange);
-    this.show();
   }
 
   repositionToSelection() {
@@ -818,7 +665,6 @@ class BRSelectMenu extends LitElement {
     window.addEventListener('scroll', this._onScroll, { capture: true, passive: true });
     await this.updateComplete; // ensure Lit has rendered so getBoundingClientRect() returns real width
     this.repositionToSelection();
-    this.clearNodesForRemoval();
   }
 
   hide() {
@@ -826,17 +672,19 @@ class BRSelectMenu extends LitElement {
     this.showExtended = false;
     this.open = false;
     window.removeEventListener('scroll', this._onScroll, { capture: true });
-    this.clearNodesForRemoval();
     return;
   }
+}
 
-  /**
-   * Remove temporary storage for the currently selected highlight and updates selection menu options
-   */
-  clearNodesForRemoval = () => {
-    this.nodesForRemoval = null;
-    this.requestUpdate();
-  }
+/**
+ * Returns the closest BRtextLayer element on the page that contains the target node
+ * @param {Node} node
+ * @returns {Element | null}
+ */
+export function getNodeTextLayer(node) {
+  if (!node) return null;
+  const element = node instanceof Element ? node : node.parentElement;
+  return element?.closest('.BRtextLayer') ?? null;
 }
 
 /**
@@ -1081,14 +929,36 @@ export function renderHighlight(textLayer, textFragment, cssClassName = null) {
   // Don't mark if already marked
   if (startTextNode.parentElement.classList.contains("BRhighlight") ||
       endTextNode.parentElement.classList.contains("BRhighlight")) {
-    return;
+    const existingMarks = [];
+    const walker = document.createTreeWalker(
+      exactRangeTextNodes.commonAncestorContainer,
+      NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+      {
+        acceptNode: function(node) {
+          if (!exactRangeTextNodes.intersectsNode(node)) return NodeFilter.FILTER_REJECT;
+
+          if (node.nodeType === Node.ELEMENT_NODE && node.nodeName === 'MARK')
+            return NodeFilter.FILTER_ACCEPT;
+          return NodeFilter.FILTER_SKIP;
+        },
+      },
+    );
+    let node = walker.nextNode();
+    while (node) {
+      if (node.nodeName === 'MARK') {
+        existingMarks.push(node);
+      }
+      node = walker.nextNode();
+    }
+    return existingMarks;
   }
 
   return markRange(exactRangeTextNodes, () => {
     const mark = document.createElement("mark");
     mark.classList.add("BRhighlight");
     if (cssClassName) mark.classList.add(cssClassName);
-    if (textFragment.uuid) mark.classList.add(textFragment.uuid);
+    if (textFragment.uuid) mark.classList.add(`id-${textFragment.uuid}`);
+    mark.style.backgroundColor = textFragment.highlightColor;
     return mark;
   });
 }
@@ -1175,24 +1045,6 @@ function markRange(
 }
 
 /**
- * Get UUID assigned to the highlight element from class list
- * @param {HTMLElement} ele
- * @returns
- */
-function retrieveUUID(ele) {
-  if (!ele) return null;
-  const findUUID = Array.from(ele?.classList).filter((name) => {
-    if (name.slice(0, 2).includes('id')) {
-      return name;
-    }
-  });
-  if (findUUID.length) {
-    return findUUID[0];
-  }
-  return null;
-}
-
-/**
  * An extension of the fields defined by the browser-native TextFragment;
  * See https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment/Text_fragments
  *
@@ -1212,8 +1064,9 @@ export class BookReaderTextFragment {
    * @param {string | null} params.pageNumber Page number; e.g. asserted page number or the n-prefixed page index
    * @param {number} params.pageIndex Page index; e.g. zero-based index of the page
    * @param {string | null} [params.uuid] UUID for the text fragment if it has one
+   * @param {string | null} [annotation]
    */
-  constructor({ prefix, quote, quoteStart, quoteEnd, suffix, pageNumber, pageIndex, uuid }) {
+  constructor({ prefix, quote, quoteStart, quoteEnd, suffix, pageNumber, pageIndex, uuid, annotation, highlightColor }) {
     /** @type {string|null} */
     this.prefix = prefix;
     /** @type {string | null} */
@@ -1230,10 +1083,15 @@ export class BookReaderTextFragment {
     this.pageIndex = pageIndex;
     /** @type {string | null} UUID for the text fragment if it has one */
     this.uuid = uuid ?? null;
+    /** @type {string | null} */
+    this.annotation = annotation ?? null;
+    /** @type {string | null} */
+    this.highlightColor = highlightColor ?? null;
   }
 
   /**
-   * Parse a text fragment from its string value (the part after `text=`).
+   * Parse a text fragment from its string value (the part after `text=`), already
+   * URI-decoded (e.g. as returned by `URLSearchParams.get`).
    * Expected format: `pageNumber:prefix-,quote,-suffix`
    * @param {string} str
    * @param {import('@/src/BookReader/BookModel.js').BookModel} book
@@ -1248,8 +1106,8 @@ export class BookReaderTextFragment {
     if (!match) {
       throw new Error(`Invalid text fragment format: ${str}`);
     }
-    const pageNumber = match[1] ? decodeURIComponent(match[1]) : null;
-    const prefix = match[2] ? decodeURIComponent(match[2]) : null;
+    const pageNumber = match[1] || null;
+    const prefix = match[2] || null;
     const quoteRegion = match[3] || '';
     const quoteParts = quoteRegion.split(',');
     let quote = null;
@@ -1257,15 +1115,15 @@ export class BookReaderTextFragment {
     let quoteEnd = null;
 
     if (quoteParts.length === 1) {
-      quote = decodeURIComponent(quoteParts[0]);
+      quote = quoteParts[0];
     } else if (quoteParts.length === 2) {
-      quoteStart = decodeURIComponent(quoteParts[0]);
-      quoteEnd = decodeURIComponent(quoteParts[1]);
+      quoteStart = quoteParts[0];
+      quoteEnd = quoteParts[1];
     } else {
       throw new Error(`Invalid text fragment quote format: ${str}`);
     }
 
-    const suffix = match[4] ? decodeURIComponent(match[4]) : null;
+    const suffix = match[4] || null;
     const pageIndex = pageNumber ? book.getPageIndex(pageNumber) : fallbackPageIndex;
     if (typeof pageIndex !== 'number') {
       throw new Error(`Could not determine page index for text fragment with page number ${pageNumber}`);
@@ -1286,18 +1144,42 @@ export class BookReaderTextFragment {
     });
   }
 
+  /**
+   * Generates a URL pointing to the page with the text fragment highlighted.
+   */
+  toUrl() {
+    // Strip all other parameters
+    const params = new URLSearchParams({
+      text: this.toNormalizedString(),
+    });
+
+    const currentUrl = window.location;
+    const pageNum = encodeURIComponent(this.pageNumber || `n${this.pageIndex}`);
+    // In urlMode 'hash' the BookReader state lives in the hash (e.g. #page/4/mode/2up)
+    const isHashMode = /^#\/?page\//.test(currentUrl.hash);
+    if (isHashMode) {
+      const searchParam = currentUrl.search.split("?")[1];
+      return `${currentUrl.origin}${currentUrl.pathname}?${searchParam + "&"}${params}#page/${pageNum}`;
+    }
+
+    // urlMode 'history': only keep /page/X in the path, adding it if missing
+    const basePath = currentUrl.pathname.replace(/\/page\/.*/, '').replace(/\/+$/, '');
+    return `${currentUrl.origin}${basePath}/page/${pageNum}?${params}`;
+  }
 
   /**
-   * Outputs a url-safe string serialization of the text fragment, that's a variation of the standard
-   * browser TextFragment format to include page information: `pageNumber:prefix-,quote,-suffix`
+   * Outputs a normalized, auto-truncated string representation of the text fragment,
+   * suitable for use in a URL. This is the inverse of `fromString`. Not URI-encoded; that
+   * is left to the caller (e.g. URLSearchParams).
    *
-   * If quote text is long enough, it is serialized as `quoteStart,quoteEnd`.
-   * Note the ':' and ',' separators must not and are not encoded, but
-   * the pageNumber, prefix, quote/quoteStart/quoteEnd, and suffix text are encoded.
+   * Format: `pageNumber:prefix-,quote,-suffix`
+   * Or for long quotes: `pageNumber:prefix-,quoteStart,quoteEnd,-suffix`
+   * The prefix and suffix are optional. Whitespace is collapsed and any text fragment
+   * delimiters (`:`, `,`, `-,`, `,-`) in the text are replaced with spaces.
    *
    * @returns {string}
    */
-  toUrlString() {
+  toNormalizedString() {
     // When constructing to url, we can collapse the whitespace since the corresponding
     // toRegExp method is resilient to multiple whitespace characters.
     /** @param {string} s */
@@ -1340,11 +1222,7 @@ export class BookReaderTextFragment {
       str += normalize(this.suffix);
     }
 
-    return encodeURIComponent(str)
-      // Bring back the delimiters so it's easier to read, but note not necessary.
-      // Note hyphens are not encoded by encodeURIComponent, so no need to replace them
-      .replace(/%2C/g, ',')
-      .replace(/%3A/g, ':');
+    return str;
   }
 
   /**
@@ -1385,6 +1263,8 @@ export class BookReaderTextFragment {
       pageNumber: this.pageNumber,
       pageIndex: this.pageIndex,
       uuid: this.uuid,
+      annotation: this.annotation,
+      highlightColor: this.highlightColor,
     };
   }
 
