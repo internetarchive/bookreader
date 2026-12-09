@@ -16,3 +16,9 @@ br.init();
 
 declare const el: IaBookReader;
 el.fullscreen = true;
+
+el.bookReaderOptions = options;
+el.plugins = [async () => undefined];
+el.deferInit = true;
+el.startReading().then((started) => started?.init());
+el.ready.then((reader: BookReader) => reader.destroy());
