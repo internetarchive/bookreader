@@ -737,12 +737,8 @@ BookReader.prototype.init = function() {
   });
 
   if (this.options.autoResize) {
-    $(window).on('resize', this, function(e) {
-      e.data.resize();
-    });
-    $(window).on("orientationchange", this, function(e) {
-      e.data.resize();
-    }.bind(this));
+    this._windowResizeHandler = () => this.resize();
+    $(window).on('resize orientationchange', this._windowResizeHandler);
   }
 
   if (this.protected) {
@@ -776,6 +772,28 @@ BookReader.prototype.init = function() {
   // Must be called after this.init.initComplete set to true to allow
   // BookReader.prototype.resize to run.
 
+};
+
+/**
+ * Removes the listeners BookReader added to the window and document, and
+ * empties its container. The instance can't be used afterwards.
+ */
+BookReader.prototype.destroy = function() {
+  if (this._windowResizeHandler) {
+    $(window).off('resize orientationchange', this._windowResizeHandler);
+    this._windowResizeHandler = null;
+  }
+  if (this._fullscreenCloseHandler) {
+    $(document).off('keyup', this._fullscreenCloseHandler);
+    this._fullscreenCloseHandler = null;
+  }
+  if (this._keydownHandler) {
+    document.removeEventListener('keydown', this._keydownHandler);
+    this._keydownHandler = null;
+  }
+  this._keyFocusObserver?.disconnect();
+  this._keyFocusObserver = null;
+  this.refs.$br?.empty();
 };
 
 /**
@@ -867,11 +885,12 @@ BookReader.prototype.setupKeyListeners = function () {
       rootMargin: '0px',
       threshold: [0, 0.05, 1],
     });
+    this._keyFocusObserver = observer;
     observer.observe(this.refs.$br[0]);
   }
 
   // Keyboard listeners
-  document.addEventListener('keydown', (e) => {
+  this._keydownHandler = (e) => {
 
     // Ignore if BookReader "focus" flag not set
     if (!this.hasKeyFocus) {
@@ -954,7 +973,8 @@ BookReader.prototype.setupKeyListeners = function () {
       this.toggleFullscreen();
       break;
     }
-  });
+  };
+  document.addEventListener('keydown', this._keydownHandler);
 };
 
 BookReader.prototype.drawLeafs = function() {

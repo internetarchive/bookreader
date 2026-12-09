@@ -25,9 +25,55 @@ import { sortBy } from '../BookReader/utils.js';
 /** @typedef {import('../BookReader/options.js').PageData} PageData */
 /** @typedef {import('../BookReader/BookModel.js').PageModel} PageModel */
 
+/**
+ * The archive.org item metadata the shell reads. Other fields are passed through.
+ * @typedef {{ metadata?: { identifier?: string, [key: string]: any }, [key: string]: any }} IaItem
+ */
+
+/**
+ * A download format as `[type, url]`, e.g. `['PDF', 'https://archive.org/download/x/x.pdf']`.
+ * @typedef {[string, string]} DownloadableType
+ */
+
+/**
+ * Detail of the `bookreader-created`, `bookreader-ready` and
+ * `bookreader-fullscreen-changed` events.
+ * @typedef {{ bookreader: BookReader }} IaBookReaderDetail
+ */
+
+/**
+ * Detail of the `bookreader-error` event.
+ * @typedef {{ error: unknown }} IaBookReaderErrorDetail
+ */
+
+/**
+ * Detail of the `bookreader-destroyed` event, the instance that was removed.
+ * @typedef {{ bookreader: BookReader | undefined }} IaBookReaderDestroyedDetail
+ */
+
+/**
+ * Events `<ia-bookreader>` dispatches in the mode where it builds BookReader
+ * itself. They bubble and are composed. Use it to type listeners:
+ * `el.addEventListener('bookreader-ready', (e: IaBookReaderEventMap['bookreader-ready']) => {})`.
+ * @typedef {{
+ *   'bookreader-created': CustomEvent<IaBookReaderDetail>,
+ *   'bookreader-ready': CustomEvent<IaBookReaderDetail>,
+ *   'bookreader-fullscreen-changed': CustomEvent<IaBookReaderDetail>,
+ *   'bookreader-error': CustomEvent<IaBookReaderErrorDetail>,
+ *   'bookreader-destroyed': CustomEvent<IaBookReaderDestroyedDetail>,
+ * }} IaBookReaderEventMap
+ */
+
 
 export { BookReader };
 
+/**
+ * @fires bookreader-created BookReader was constructed, before `init()`. Detail: `{ bookreader }`.
+ * @fires bookreader-ready `init()` has run and the book is showing. Detail: `{ bookreader }`.
+ * @fires bookreader-fullscreen-changed Fullscreen was toggled. Detail: `{ bookreader }`.
+ * @fires bookreader-error Building or starting BookReader failed. Detail: `{ error }`.
+ * @fires bookreader-destroyed The BookReader the element built was removed. Detail: `{ bookreader }`.
+ */
 export class IaBookReader extends LitElement {
   static get properties() {
     return {
@@ -49,22 +95,39 @@ export class IaBookReader extends LitElement {
       lendingStatus: { type: Object },
       menuProviders: { type: Object },
       fullscreenBranding: { type: Object },
+      bookReaderOptions: { type: Object, attribute: false },
+      plugins: { type: Array, attribute: false },
+      deferInit: { type: Boolean, attribute: false },
+      previewOnly: { type: Boolean, attribute: false },
     };
   }
 
-  /** @type {import('@internetarchive/ia-item-navigator').ItemNavigator} */
+  /**
+   * The item navigator element that renders the side menus.
+   * @returns {(HTMLElement & { openShortcut(menuId: string): void, toggleMenu(): void }) | null}
+   */
   get itemNav() {
     return this.shadowRoot.querySelector('iaux-item-navigator');
   }
 
   constructor() {
     super();
-    /** The IA metadata item */
+    /**
+     * The IA metadata item (the `/metadata` response).
+     * @type {IaItem | undefined}
+     */
     this.item = undefined;
-    /** @type {BookReader} */
+    /**
+     * The current BookReader instance. Set once it's built (or announced by a
+     * `BookReader:PostInit` event).
+     * @type {BookReader | undefined}
+     */
     this.bookreader = undefined;
+    /** Host used for archive.org links in the menus. */
     this.baseHost = 'archive.org';
+    /** Whether BookReader is fullscreen. */
     this.fullscreen = false;
+    /** Whether the viewer is logged in. Enables bookmark syncing. */
     this.signedIn = false;
     /** @type {ModalManager} */
     this.modal = undefined;
@@ -78,11 +141,54 @@ export class IaBookReader extends LitElement {
 
     this.bookReaderCannotLoad = false;
     this.bookReaderLoaded = false;
+    /** The book is lending-restricted. Hides the downloads menu. */
     this.bookIsRestricted = false;
+    /**
+     * Formats to offer in the downloads menu.
+     * @type {DownloadableType[]}
+     */
     this.downloadableTypes = [];
+    /** The viewer is an admin. */
     this.isAdmin = false;
     this.lendingInitialized = false;
+    /**
+     * Lending status for the current item (borrowed, expiry and so on).
+     * @type {Record<string, any>}
+     */
     this.lendingStatus = {};
+    /**
+     * Setting this makes the element build and init BookReader itself. It's
+     * merged over BookReader's defaults, and `el` is set by the element.
+     * @type {Partial<BookReaderOptions> | undefined}
+     */
+    this.bookReaderOptions = undefined;
+    /**
+     * Plugin loaders (e.g. `() => import('.../plugin.search.js')`), awaited
+     * before BookReader is built.
+     * @type {Array<() => Promise<unknown>>}
+     */
+    this.plugins = [];
+    /** Build BookReader but wait for `startReading()` before calling `init()`. */
+    this.deferInit = false;
+    /** Show the cover placeholder instead of the book. */
+    this.previewOnly = false;
+    this._buildId = 0;
+    this._ownsBookReader = false;
+    /** @type {HTMLElement | undefined} */
+    this._mount = undefined;
+    this._resolveReady = undefined;
+    this._rejectReady = undefined;
+    this._readySettled = false;
+    this._readyRejected = false;
+    /** @type {BookReader | undefined} */
+    this._startedBookReader = undefined;
+    /**
+     * Resolves with the BookReader once `init()` has run. Rejects if building
+     * or starting fails. It's replaced with a fresh promise when the element
+     * rebuilds. Only settles when the element builds BookReader itself.
+     * @type {Promise<BookReader>}
+     */
+    this.ready = this._newReadyPromise();
     this.menuProviders = {
       /** @type {BookmarksProvider} */
       bookmarks: null,
@@ -121,9 +227,24 @@ export class IaBookReader extends LitElement {
     ];
   }
 
+  connectedCallback() {
+    super.connectedCallback();
+    if (this.hasUpdated && !this._listeners) {
+      this._bindEventListeners();
+    }
+    if (this.hasUpdated && this.bookReaderOptions && !this.bookreader) {
+      this._buildBookReader();
+    }
+  }
+
   disconnectedCallback() {
     super.disconnectedCallback();
     this.unloadSharedObserver();
+    this._unbindEventListeners();
+    if (this._ownsBookReader) {
+      this._buildId++;
+      this._destroyOwnedBookReader();
+    }
   }
 
   firstUpdated() {
@@ -143,6 +264,17 @@ export class IaBookReader extends LitElement {
    * @param {import('lit').PropertyValues} changed
    */
   updated(changed) {
+    if (this.bookReaderOptions && this.isConnected) {
+      const previousIdentifier = changed.get('item')?.metadata?.identifier;
+      const identifierChanged = changed.has('item')
+        && this._ownsBookReader
+        && !!previousIdentifier
+        && previousIdentifier !== this._itemIdentifier;
+      if (changed.has('bookReaderOptions') || identifierChanged) {
+        this._buildBookReader();
+      }
+    }
+
     if (!this.bookreader || !this.item || !this.bookReaderLoaded) {
       return;
     }
@@ -165,6 +297,112 @@ export class IaBookReader extends LitElement {
     if (changed.has('downloadableTypes')) {
       this.initializeBookSubmenus();
     }
+  }
+
+  get _itemIdentifier() {
+    return this.item?.metadata?.identifier;
+  }
+
+  _newReadyPromise() {
+    this._readySettled = false;
+    this._readyRejected = false;
+    const ready = new Promise((resolve, reject) => {
+      this._resolveReady = (value) => { this._readySettled = true; resolve(value); };
+      this._rejectReady = (error) => { this._readySettled = true; this._readyRejected = true; reject(error); };
+    });
+    // A rejection nobody awaits isn't an unhandled one; `bookreader-error` reports it.
+    ready.catch(() => {});
+    return ready;
+  }
+
+  /**
+   * @param {string} name
+   * @param {object} [detail]
+   */
+  _emit(name, detail = { bookreader: this.bookreader }) {
+    this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+  }
+
+  /** The element BookReader is mounted in: the consumer's `slot="main"` or one we add. */
+  _getMount() {
+    let mount = /** @type {HTMLElement | null} */(this.querySelector(':scope > [slot="main"]'));
+    if (!mount) {
+      mount = document.createElement('div');
+      mount.slot = 'main';
+      this.append(mount);
+    }
+    this._mount = mount;
+    return mount;
+  }
+
+  _destroyOwnedBookReader() {
+    const br = this.bookreader;
+    this.unloadSharedObserver();
+    br?.destroy?.();
+    this._ownsBookReader = false;
+    this.bookreader = undefined;
+    this.bookReaderLoaded = false;
+    if (this._readySettled) this.ready = this._newReadyPromise();
+    this._emit('bookreader-destroyed', { bookreader: br });
+  }
+
+  /**
+   * Builds a BookReader from `bookReaderOptions` and, unless `deferInit` is
+   * set, starts it. A build that's been superseded while it waited is dropped.
+   */
+  async _buildBookReader() {
+    const buildId = ++this._buildId;
+    if (this._ownsBookReader) this._destroyOwnedBookReader();
+    if (this._readySettled) this.ready = this._newReadyPromise();
+    try {
+      await Promise.all((this.plugins ?? []).map((load) => load()));
+      await this.updateComplete;
+      if (buildId !== this._buildId || !this.isConnected) return;
+
+      const mount = this._getMount();
+      const options = { ...this.bookReaderOptions, el: mount };
+      const br = new BookReader(options);
+      br.shell = this;
+      this.bookreader = br;
+      this._ownsBookReader = true;
+      this._emit('bookreader-created');
+      if (!this.deferInit) await this.startReading();
+    } catch (error) {
+      if (buildId === this._buildId) {
+        this._rejectReady?.(error);
+        this._emit('bookreader-error', { error });
+      }
+    }
+  }
+
+  /**
+   * Calls `init()` on the BookReader the element built. Only needed with
+   * `deferInit`; safe to call more than once.
+   * @returns {Promise<BookReader | undefined>}
+   */
+  async startReading() {
+    const br = this.bookreader;
+    if (!br || !this._ownsBookReader) return undefined;
+    if (this._readyRejected) this.ready = this._newReadyPromise();
+    try {
+      // `init.initComplete` is shared by every BookReader, so track this one here.
+      if (this._startedBookReader !== br) {
+        br.init();
+        this._startedBookReader = br;
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        if (this.bookreader !== br) return undefined;
+        br.resize();
+      }
+    } catch (error) {
+      if (this.bookreader === br) {
+        this._rejectReady?.(error);
+        this._emit('bookreader-error', { error });
+      }
+      return undefined;
+    }
+    this._resolveReady?.(br);
+    this._emit('bookreader-ready');
+    return br;
   }
 
   loadSharedObserver() {
@@ -503,43 +741,63 @@ export class IaBookReader extends LitElement {
    * Please update ia-bookreader's instance reference of it to keep it current
    */
   _bindEventListeners() {
-    window.addEventListener('BookReader:PostInit', /** @param {CustomEvent} e */ (e) => {
-      this.bookreader = e.detail.props;
-      this.bookreader.shell = this;
-      this.bookReaderLoaded = true;
-      this.bookReaderCannotLoad = false;
-      this.loaded = true;
-      this.loadSharedObserver();
-      setTimeout(() => this.bookreader.resize(), 0);
-    });
-    window.addEventListener('BookReader:fullscreenToggled', /** @param {CustomEvent} event */  (event) => {
-      const brInstance = event.detail.props;
-      if (brInstance) {
-        this.bookreader = brInstance;
-      }
-      this.manageFullScreenBehavior();
-    }, { passive: true });
-    window.addEventListener('BookReader:ToggleSearchMenu', /** @param {CustomEvent} event */ (event) => {
-      this.updateSideMenu('search', 'toggle');
-    });
-    window.addEventListener('LendingFlow:PostInit', /** @param {CustomEvent} detail */ ({ detail }) => {
-      const {
-        downloadTypesAvailable, lendingStatus, isAdmin, previewType,
-      } = detail;
-      this.lendingInitialized = true;
-      this.downloadableTypes = downloadTypesAvailable;
-      this.lendingStatus = lendingStatus;
-      this.isAdmin = isAdmin;
-      this.bookReaderCannotLoad = previewType === 'singlePagePreview';
-      this.loaded = true;
-    });
-    window.addEventListener('BRJSIA:PostInit', /** @param {CustomEvent} detail */ ({ detail }) => {
-      const { isRestricted, downloadURLs } = detail;
-      this.bookReaderLoaded = true;
-      this.downloadableTypes = downloadURLs;
-      this.bookIsRestricted = isRestricted;
-    });
-    window.addEventListener('contextmenu', (e) => this._manageContextMenuVisibility(e), { capture: true });
+    /** @param {CustomEvent} e */
+    const isForeign = (e) => this._ownsBookReader && e.detail?.props !== this.bookreader;
+    /** @type {Array<[string, EventListener, AddEventListenerOptions?]>} */
+    const listeners = [
+      ['BookReader:PostInit', /** @param {CustomEvent} e */ (e) => {
+        if (isForeign(e)) return;
+        this.bookreader = e.detail.props;
+        this.bookreader.shell = this;
+        this.bookReaderLoaded = true;
+        this.bookReaderCannotLoad = false;
+        this.loaded = true;
+        this.loadSharedObserver();
+        setTimeout(() => this.bookreader.resize(), 0);
+      }],
+      ['BookReader:fullscreenToggled', /** @param {CustomEvent} event */ (event) => {
+        if (isForeign(event)) return;
+        const brInstance = event.detail.props;
+        if (brInstance) {
+          this.bookreader = brInstance;
+        }
+        this.manageFullScreenBehavior();
+        if (this._ownsBookReader) this._emit('bookreader-fullscreen-changed');
+      }, { passive: true }],
+      ['BookReader:ToggleSearchMenu', /** @param {CustomEvent} event */ (event) => {
+        if (isForeign(event)) return;
+        this.updateSideMenu('search', 'toggle');
+      }],
+      ['LendingFlow:PostInit', /** @param {CustomEvent} detail */ ({ detail }) => {
+        const {
+          downloadTypesAvailable, lendingStatus, isAdmin, previewType,
+        } = detail;
+        this.lendingInitialized = true;
+        this.downloadableTypes = downloadTypesAvailable;
+        this.lendingStatus = lendingStatus;
+        this.isAdmin = isAdmin;
+        this.bookReaderCannotLoad = previewType === 'singlePagePreview';
+        this.loaded = true;
+      }],
+      ['BRJSIA:PostInit', /** @param {CustomEvent} detail */ ({ detail }) => {
+        const { isRestricted, downloadURLs } = detail;
+        this.bookReaderLoaded = true;
+        this.downloadableTypes = downloadURLs;
+        this.bookIsRestricted = isRestricted;
+      }],
+      ['contextmenu', (e) => this._manageContextMenuVisibility(e), { capture: true }],
+    ];
+    for (const [name, handler, opts] of listeners) {
+      window.addEventListener(name, handler, opts);
+    }
+    this._listeners = listeners;
+  }
+
+  _unbindEventListeners() {
+    for (const [name, handler, opts] of this._listeners ?? []) {
+      window.removeEventListener(name, handler, opts);
+    }
+    this._listeners = undefined;
   }
 
   /**
@@ -594,7 +852,7 @@ export class IaBookReader extends LitElement {
           <slot name="header"></slot>
         </div>
         <div slot="main">
-          ${this.bookReaderCannotLoad ? this.placeholder : html`<slot name="main"></slot>`}
+          ${(this.bookReaderCannotLoad || this.previewOnly) ? this.placeholder : html`<slot name="main"></slot>`}
         </div>
       </iaux-item-navigator>
     `;

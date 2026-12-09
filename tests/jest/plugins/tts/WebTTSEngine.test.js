@@ -111,6 +111,59 @@ describe('WebTTSEngine', () => {
       'com.apple.voice.compact.en-US.Samantha',
     ]);
   });
+
+  describe('start', () => {
+    const makeBr = () => ({
+      bookTitle: 'My Book',
+      options: {
+        imagesBaseURL: '/images/',
+        thumbnail: '/thumb.jpg',
+        metadata: [{ label: 'Author', value: 'Jane' }],
+      },
+    });
+    let audioSrc;
+
+    beforeEach(() => {
+      audioSrc = null;
+      window.speechSynthesis.getVoices = () => [];
+      window.Audio = function (src) {
+        audioSrc = src;
+        this.play = () => Promise.resolve();
+        this.pause = () => {};
+      };
+      window.MediaMetadata = function (data) { Object.assign(this, data); };
+      Object.defineProperty(navigator, 'mediaSession', {
+        configurable: true,
+        value: { setPositionState() {}, setActionHandler() {} },
+      });
+    });
+
+    afterEach(() => {
+      delete window.Audio;
+      delete window.MediaMetadata;
+      delete window.br;
+      delete navigator.mediaSession;
+    });
+
+    test('uses the BookReader from options without window.br', async () => {
+      expect(window.br).toBeUndefined();
+      const engine = new WebTTSEngine({ br: makeBr(), onLoadingStart() {} });
+      engine.step = sinon.stub();
+      engine.start(0, 1);
+      expect(audioSrc).toBe('/images/../silence.mp3');
+      await afterEventLoop();
+      expect(navigator.mediaSession.metadata.title).toBe('My Book');
+      expect(navigator.mediaSession.metadata.artist).toBe('Jane');
+    });
+
+    test('falls back to window.br', () => {
+      window.br = makeBr();
+      const engine = new WebTTSEngine({ onLoadingStart() {} });
+      engine.step = sinon.stub();
+      engine.start(0, 1);
+      expect(audioSrc).toBe('/images/../silence.mp3');
+    });
+  });
 });
 
 describe('WebTTSSound', () => {

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>ia-bookreader element demo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <script src="../BookReader/webcomponents-bundle.js"></script>
+  <script src="../BookReader/jquery-3.js"></script>
+  <link rel="stylesheet" href="../BookReader/BookReader.css"/>
+  <script src="../BookReader/ia-bookreader.js"></script>
+  <script src="../BookReader/plugins/plugin.search.js"></script>
+  <link rel="stylesheet" href="BookReaderDemo.css"/>
+</head>
+<body>
+  <!--
+    <ia-bookreader> builds and inits BookReader itself: set `bookReaderOptions`
+    (and `item`, `downloadableTypes`, `lendingStatus`, ...) and it does the rest.
+  -->
+  <ia-bookreader id="ia-br" baseHost="archive.org"></ia-bookreader>
+  <script>
+    const el = document.getElementById('ia-br');
+    el.addEventListener('bookreader-ready', (e) => console.log('ready', e.detail.bookreader));
+    el.item = { metadata: { identifier: 'BookReader', title: 'BookReader Demo' } };
+    el.bookReaderOptions = {
+      ppi: 100,
+      data: [
+        [{ width: 800, height: 1200, uri: '//archive.org/download/BookReader/img/page001.jpg' }],
+        [
+          { width: 800, height: 1200, uri: '//archive.org/download/BookReader/img/page002.jpg' },
+          { width: 800, height: 1200, uri: '//archive.org/download/BookReader/img/page003.jpg' },
+        ],
+        [
+          { width: 800, height: 1200, uri: '//archive.org/download/BookReader/img/page004.jpg' },
+          { width: 800, height: 1200, uri: '//archive.org/download/BookReader/img/page005.jpg' },
+        ],
+      ],
+      bookTitle: 'BookReader Demo',
+      imagesBaseURL: '../BookReader/images/',
+      ui: 'full',
+    };
+  </script>
+</body>
+</html>
