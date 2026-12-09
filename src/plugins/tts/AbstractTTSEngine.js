@@ -8,6 +8,7 @@ import { hasLocalStorage } from './utils.js';
  * @typedef {Object} TTSEngineOptions
  * @property {import('../../util/strings.js').StringWithVars} pageChunkUrl
  * @property {ISO6391} bookLanguage
+ * @property {import('../../BookReader.js').default} [br] defaults to `window.br`
  * @property {Function} onLoadingStart
  * @property {Function} onLoadingComplete
  * @property {Function} onDone called when the entire book is done
@@ -87,6 +88,7 @@ export default class AbstractTTSEngine {
     this._chunkIterator = new PageChunkIterator(numLeafs, leafIndex, {
       pageChunkUrl: this.opts.pageChunkUrl,
       pageBufferSize: 3,
+      br: this.opts.br,
     });
     this.step();
     this.events.trigger('start');
