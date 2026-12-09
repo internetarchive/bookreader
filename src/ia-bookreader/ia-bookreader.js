@@ -25,9 +25,55 @@ import { sortBy } from '../BookReader/utils.js';
 /** @typedef {import('../BookReader/options.js').PageData} PageData */
 /** @typedef {import('../BookReader/BookModel.js').PageModel} PageModel */
 
+/**
+ * The archive.org item metadata the shell reads. Other fields are passed through.
+ * @typedef {{ metadata?: { identifier?: string, [key: string]: any }, [key: string]: any }} IaItem
+ */
+
+/**
+ * A download format as `[type, url]`, e.g. `['PDF', 'https://archive.org/download/x/x.pdf']`.
+ * @typedef {[string, string]} DownloadableType
+ */
+
+/**
+ * Detail of the `bookreader-created`, `bookreader-ready` and
+ * `bookreader-fullscreen-changed` events.
+ * @typedef {{ bookreader: BookReader }} IaBookReaderDetail
+ */
+
+/**
+ * Detail of the `bookreader-error` event.
+ * @typedef {{ error: unknown }} IaBookReaderErrorDetail
+ */
+
+/**
+ * Detail of the `bookreader-destroyed` event, the instance that was removed.
+ * @typedef {{ bookreader: BookReader | undefined }} IaBookReaderDestroyedDetail
+ */
+
+/**
+ * Events `<ia-bookreader>` dispatches in the mode where it builds BookReader
+ * itself. They bubble and are composed. Use it to type listeners:
+ * `el.addEventListener('bookreader-ready', (e: IaBookReaderEventMap['bookreader-ready']) => {})`.
+ * @typedef {{
+ *   'bookreader-created': CustomEvent<IaBookReaderDetail>,
+ *   'bookreader-ready': CustomEvent<IaBookReaderDetail>,
+ *   'bookreader-fullscreen-changed': CustomEvent<IaBookReaderDetail>,
+ *   'bookreader-error': CustomEvent<IaBookReaderErrorDetail>,
+ *   'bookreader-destroyed': CustomEvent<IaBookReaderDestroyedDetail>,
+ * }} IaBookReaderEventMap
+ */
+
 
 export { BookReader };
 
+/**
+ * @fires bookreader-created BookReader was constructed, before `init()`. Detail: `{ bookreader }`.
+ * @fires bookreader-ready `init()` has run and the book is showing. Detail: `{ bookreader }`.
+ * @fires bookreader-fullscreen-changed Fullscreen was toggled. Detail: `{ bookreader }`.
+ * @fires bookreader-error Building or starting BookReader failed. Detail: `{ error }`.
+ * @fires bookreader-destroyed The BookReader the element built was removed. Detail: `{ bookreader }`.
+ */
 export class IaBookReader extends LitElement {
   static get properties() {
     return {
@@ -56,19 +102,32 @@ export class IaBookReader extends LitElement {
     };
   }
 
-  /** @type {import('@internetarchive/ia-item-navigator').ItemNavigator} */
+  /**
+   * The item navigator element that renders the side menus.
+   * @returns {(HTMLElement & { openShortcut(menuId: string): void, toggleMenu(): void }) | null}
+   */
   get itemNav() {
     return this.shadowRoot.querySelector('iaux-item-navigator');
   }
 
   constructor() {
     super();
-    /** The IA metadata item */
+    /**
+     * The IA metadata item (the `/metadata` response).
+     * @type {IaItem | undefined}
+     */
     this.item = undefined;
-    /** @type {BookReader} */
+    /**
+     * The current BookReader instance. Set once it's built (or announced by a
+     * `BookReader:PostInit` event).
+     * @type {BookReader | undefined}
+     */
     this.bookreader = undefined;
+    /** Host used for archive.org links in the menus. */
     this.baseHost = 'archive.org';
+    /** Whether BookReader is fullscreen. */
     this.fullscreen = false;
+    /** Whether the viewer is logged in. Enables bookmark syncing. */
     this.signedIn = false;
     /** @type {ModalManager} */
     this.modal = undefined;
@@ -82,10 +141,20 @@ export class IaBookReader extends LitElement {
 
     this.bookReaderCannotLoad = false;
     this.bookReaderLoaded = false;
+    /** The book is lending-restricted. Hides the downloads menu. */
     this.bookIsRestricted = false;
+    /**
+     * Formats to offer in the downloads menu.
+     * @type {DownloadableType[]}
+     */
     this.downloadableTypes = [];
+    /** The viewer is an admin. */
     this.isAdmin = false;
     this.lendingInitialized = false;
+    /**
+     * Lending status for the current item (borrowed, expiry and so on).
+     * @type {Record<string, any>}
+     */
     this.lendingStatus = {};
     /**
      * Setting this makes the element build and init BookReader itself. It's
@@ -113,7 +182,12 @@ export class IaBookReader extends LitElement {
     this._readyRejected = false;
     /** @type {BookReader | undefined} */
     this._startedBookReader = undefined;
-    /** Resolves with the BookReader once `init()` has run (new mode only). */
+    /**
+     * Resolves with the BookReader once `init()` has run. Rejects if building
+     * or starting fails. It's replaced with a fresh promise when the element
+     * rebuilds. Only settles when the element builds BookReader itself.
+     * @type {Promise<BookReader>}
+     */
     this.ready = this._newReadyPromise();
     this.menuProviders = {
       /** @type {BookmarksProvider} */
