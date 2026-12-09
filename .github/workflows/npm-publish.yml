@@ -22,4 +22,9 @@ jobs:
           registry-url: https://registry.npmjs.org/
       - run: npm ci
       - run: npm run build
-      - run: npm publish --tag next
+      - run: |
+          if ${{ github.event.release.prerelease }}; then
+            npm publish --tag alpha
+          else
+            npm publish --tag next
+          fi
