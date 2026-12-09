@@ -168,7 +168,7 @@ BookReader.prototype.setup = function(options) {
   // Store the options used to setup bookreader
   this.options = options;
 
-  /** @type {import('@/src/ia-bookreader/ia-bookreader.js').IaBookReader} */
+  /** @type {import('./ia-bookreader/ia-bookreader.js').IaBookReader} */
   this.shell;
   /** @type {HTMLElement} element the userAction listeners are bound to */
   this._userActionTarget = null;

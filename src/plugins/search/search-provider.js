@@ -2,9 +2,9 @@
 import { html, nothing } from 'lit';
 import '@internetarchive/icon-search/icon-search.js';
 import './search-results.js';
-/** @typedef {import('@/src/plugins/search/plugin.search.js').SearchInsideMatch} SearchInsideMatch */
-/** @typedef {import('@/src/plugins/search/plugin.search.js').SearchInsideResults} SearchInsideResults */
-/** @typedef {import('@/src/BookReader.js').default} BookReader */
+/** @typedef {import('./plugin.search.js').SearchInsideMatch} SearchInsideMatch */
+/** @typedef {import('./plugin.search.js').SearchInsideResults} SearchInsideResults */
+/** @typedef {import('../../BookReader.js').default} BookReader */
 
 let searchState = {
   query: '',
@@ -35,7 +35,7 @@ export default class SearchProvider {
     this.updateMenu = this.updateMenu.bind(this);
 
     this.onProviderChange = onProviderChange;
-    /** @type {import('@/src/BookReader.js').default} */
+    /** @type {import('../../BookReader.js').default} */
     this.bookreader = bookreader;
     this.icon = html`
       <ia-icon-search

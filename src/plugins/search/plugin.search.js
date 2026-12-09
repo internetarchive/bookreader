@@ -34,7 +34,7 @@ import { toISO6391 } from '../tts/utils.js';
 /** @typedef {import('../../BookReader/BookModel').PageNumString} PageNumString */
 
 // @ts-ignore
-const BookReader = /** @type {typeof import('@/src/BookReader.js').default} */(window.BookReader);
+const BookReader = /** @type {typeof import('../../BookReader.js').default} */(window.BookReader);
 
 export class SearchPlugin extends BookReaderPlugin {
   options = {
@@ -42,7 +42,7 @@ export class SearchPlugin extends BookReaderPlugin {
     preTag: '{{{',
     postTag: '}}}',
     /**
-     * @type {import('@/src/util/strings.js').StringWithVars}
+     * @type {import('../../util/strings.js').StringWithVars}
      * Provides the variables: `query`, `preTag`, and `postTag` (from these options)
      */
     searchInsideUrl: '/fulltext/inside.php?' + [
@@ -125,7 +125,7 @@ export class SearchPlugin extends BookReaderPlugin {
 
   /**
    * @override
-   * @param {import ("@/src/BookReader/PageContainer.js").PageContainer} pageContainer
+   * @param {import("../../BookReader/PageContainer.js").PageContainer} pageContainer
    */
   _configurePageContainer(pageContainer) {
     if (this.enabled && pageContainer.page && pageContainer.page.index in this._searchBoxesByIndex) {
