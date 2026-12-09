@@ -497,6 +497,7 @@ export class IaBookReader extends LitElement {
    * @returns {boolean}
    */
   isBookUiEvent(ev) {
+    // Must match the header wrapper in render().
     const header = this.shadowRoot?.querySelector('iaux-item-navigator > div[slot="header"]');
     return !header || !ev.composedPath().includes(header);
   }

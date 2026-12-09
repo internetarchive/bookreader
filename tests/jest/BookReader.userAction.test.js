@@ -42,6 +42,12 @@ test('typing anywhere in the BookReader signals a user action', () => {
   expect(listener).toHaveBeenCalled();
 });
 
+test('a click alone signals a user action, as some assistive tech sends', () => {
+  const listener = listenForUserAction();
+  br.refs.$brContainer[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  expect(listener).toHaveBeenCalled();
+});
+
 test('signals a user action even when a control stops propagation', () => {
   const $button = br.refs.$br.find('nav.BRcontrols button').first();
   expect($button.length).toBe(1);

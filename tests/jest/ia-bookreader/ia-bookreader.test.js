@@ -98,6 +98,8 @@ describe('<ia-bookreader>', () => {
 
         expect(el.loaded).toEqual(true);
         expect(el.bookreader).toEqual(brStub); // sets bookreader
+        // calledWith, not calledOnceWith: elements from earlier tests keep their window listeners
+        expect(brStub.initShell.calledWith(el)).toBe(true);
         expect(el.bookReaderLoaded).toBeTruthy();
         expect(el.bookReaderCannotLoad).toBeFalsy();
         expect(el.loadSharedObserver.callCount).toEqual(1);

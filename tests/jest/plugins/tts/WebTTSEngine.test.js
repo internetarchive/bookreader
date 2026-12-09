@@ -1,5 +1,6 @@
 import sinon from 'sinon';
 import WebTTSEngine, { WebTTSSound } from '@/src/plugins/tts/WebTTSEngine.js';
+import AbstractTTSEngine from '@/src/plugins/tts/AbstractTTSEngine.js';
 import { afterEventLoop, eventTargetMixin } from '../../utils.js';
 
 beforeEach(() => {
@@ -65,6 +66,45 @@ describe('WebTTSEngine', () => {
     ];
     const voices = WebTTSEngine.prototype.getVoices();
     expect(voices.length).toBe(2);
+  });
+});
+
+describe('WebTTSEngine media session', () => {
+  /** @type {Object<string, Function>} */
+  let handlers;
+
+  beforeEach(() => {
+    handlers = {};
+    speechSynthesis.getVoices = () => [];
+    navigator.mediaSession = {
+      setActionHandler: (action, handler) => { handlers[action] = handler; },
+      setPositionState: sinon.stub(),
+    };
+    window.MediaMetadata = function (init) { Object.assign(this, init); };
+    window.Audio = function () { this.play = sinon.stub().resolves(); this.pause = sinon.stub(); };
+    window.br = { options: { imagesBaseURL: '/images/', metadata: [], thumbnail: '' }, bookTitle: 'Book' };
+    sinon.stub(AbstractTTSEngine.prototype, 'start');
+  });
+
+  afterEach(() => {
+    delete navigator.mediaSession;
+    delete window.MediaMetadata;
+    delete window.Audio;
+    delete window.br;
+    sinon.restore();
+  });
+
+  test.each(['play', 'pause', 'previoustrack', 'nexttrack'])('%s signals mediaSessionAction', async (action) => {
+    const engine = new WebTTSEngine({});
+    for (const method of ['resume', 'pause', 'jumpBackward', 'jumpForward']) sinon.stub(engine, method);
+    const onAction = sinon.fake();
+    engine.events.on('mediaSessionAction', onAction);
+
+    engine.start(0, 1);
+    await afterEventLoop();
+    handlers[action]();
+
+    expect(onAction.callCount).toBe(1);
   });
 });
 

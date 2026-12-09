@@ -167,6 +167,12 @@ BookReader.prototype.setup = function(options) {
 
   /** @type {import('@/src/ia-bookreader/ia-bookreader.js').IaBookReader} */
   this.shell;
+  /** @type {HTMLElement} element the userAction listeners are bound to */
+  this._userActionTarget = null;
+  /** @type {(ev: Event) => void} */
+  this._onUserAction = null;
+  /** @type {number} `performance.now()` of the last userAction signal */
+  this._lastUserActionAt = -Infinity;
 
   // Base server used by some api calls
   /** @deprecated */
@@ -843,15 +849,17 @@ BookReader.USER_ACTION_THROTTLE_MS = 1000;
  * many times a second, and each signal costs consumers work (ia-book-actions
  * reads and writes IndexedDB).
  *
- * @private
+ * @protected also used by plugins whose input BookReader cannot see (tts)
  */
 BookReader.prototype._signalUserAction = function () {
-  // Signals during init are not the patron's (ia-book-actions ignores them),
-  // so they must not use up the window for a real interaction right after.
+  // Signals from init() itself are not the patron's (ia-book-actions ignores
+  // them), so they must not use up the window. A page change just after init,
+  // such as the jump to a deep-linked page, does use it; consumers count that
+  // as activity anyway, so a click in the same second adds nothing.
   if (this.init.initComplete) {
     // Monotonic, unlike Date.now(), so a clock change cannot stall the signal.
     const now = performance.now();
-    if (now - (this._lastUserActionAt ?? -Infinity) < BookReader.USER_ACTION_THROTTLE_MS) return;
+    if (now - this._lastUserActionAt < BookReader.USER_ACTION_THROTTLE_MS) return;
     this._lastUserActionAt = now;
   }
   this.trigger(BookReader.eventNames.userAction);
@@ -880,7 +888,9 @@ BookReader.prototype._setupUserActionListeners = function (target = this.refs.$b
       this._signalUserAction();
     };
   }
-  for (const eventName of ['pointerdown', 'keydown']) {
+  // `click` as well, for assistive tech that activates controls with a click
+  // alone; with an ordinary click, the throttle merges it into the pointerdown.
+  for (const eventName of ['pointerdown', 'keydown', 'click']) {
     this._userActionTarget?.removeEventListener(eventName, this._onUserAction, { capture: true });
     target.addEventListener(eventName, this._onUserAction, { capture: true });
   }
