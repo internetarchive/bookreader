@@ -152,6 +152,6 @@ const DEFAULT_OPTS = {
 
 /**
  * @typedef {Object} PageChunkIteratorOptions
- * @property {import('@/src/util/strings.js').StringWithVars} pageChunkUrl
+ * @property {import('../../util/strings.js').StringWithVars} pageChunkUrl
  * @property {number} [pageBufferSize] number of pages to buffer before/after the current page
  */

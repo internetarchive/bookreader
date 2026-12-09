@@ -1,8 +1,8 @@
 // @ts-check
 import { escapeHTML, escapeRegExp } from '../../BookReader/utils.js';
-/** @typedef {import('@/src/plugins/search/plugin.search.js').SearchInsideResults} SearchInsideResults */
-/** @typedef {import('@/src/plugins/search/plugin.search.js').LeafNum} LeafNum */
-/** @typedef {import('@/src/plugins/search/plugin.search.js').PageNumString} PageNumString */
+/** @typedef {import('./plugin.search.js').SearchInsideResults} SearchInsideResults */
+/** @typedef {import('./plugin.search.js').LeafNum} LeafNum */
+/** @typedef {import('./plugin.search.js').PageNumString} PageNumString */
 
 /**
  * @param {string} match

@@ -7,8 +7,8 @@
 
 import { LitElement, html, css } from 'lit';
 
-// Loads the BookReader core (defines window.BookReader), so this is the one entrypoint
-import '../BookReader.js';
+// Loads the BookReader core (also sets window.BookReader), so this is the one entrypoint
+import BookReader from '../BookReader.js';
 import '@internetarchive/ia-item-navigator';
 import '@internetarchive/modal-manager';
 import { SharedResizeObserver } from '@internetarchive/shared-resize-observer';
@@ -20,9 +20,13 @@ import BookmarksProvider from '../plugins/bookmarks/bookmarks-provider.js';
 import SharingProvider from './sharing.js';
 import ViewableFilesProvider from './viewable-files.js';
 import { sortBy } from '../BookReader/utils.js';
-/** @typedef {import('@/src/BookReader.js').default} BookReader */
 /** @typedef {import('@internetarchive/modal-manager').ModalManager} ModalManager */
+/** @typedef {import('../BookReader/options.js').BookReaderOptions} BookReaderOptions */
+/** @typedef {import('../BookReader/options.js').PageData} PageData */
+/** @typedef {import('../BookReader/BookModel.js').PageModel} PageModel */
 
+
+export { BookReader };
 
 export class IaBookReader extends LitElement {
   static get properties() {
