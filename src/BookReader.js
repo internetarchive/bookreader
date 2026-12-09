@@ -834,8 +834,28 @@ BookReader.prototype.initShell = function (shell) {
   this._setupUserActionListeners(shell);
 };
 
-/** Minimum gap between userAction signals from DOM input, in ms. */
+/** Minimum gap between userAction signals, in ms. */
 BookReader.USER_ACTION_THROTTLE_MS = 1000;
+
+/**
+ * Signals that the patron is actively using the book, at most once per
+ * `USER_ACTION_THROTTLE_MS`. Holding a key or scrolling would otherwise signal
+ * many times a second, and each signal costs consumers work (ia-book-actions
+ * reads and writes IndexedDB).
+ *
+ * @private
+ */
+BookReader.prototype._signalUserAction = function () {
+  // Signals during init are not the patron's (ia-book-actions ignores them),
+  // so they must not use up the window for a real interaction right after.
+  if (this.init.initComplete) {
+    // Monotonic, unlike Date.now(), so a clock change cannot stall the signal.
+    const now = performance.now();
+    if (now - (this._lastUserActionAt ?? -Infinity) < BookReader.USER_ACTION_THROTTLE_MS) return;
+    this._lastUserActionAt = now;
+  }
+  this.trigger(BookReader.eventNames.userAction);
+};
 
 /**
  * Binds listeners that signal the patron is actively using the book.
@@ -857,16 +877,8 @@ BookReader.prototype._setupUserActionListeners = function (target = this.refs.$b
       // e.g. the loan bar in <ia-bookreader>'s header, whose own buttons
       // (Return now, Borrow) must not also renew the loan.
       if (this.shell?.isBookUiEvent?.(ev) === false) return;
-
-      // Holding a key repeats keydown many times a second, and each signal
-      // costs consumers work (ia-book-actions reads and writes IndexedDB).
-      const now = Date.now();
-      if (now - this._lastUserActionAt < BookReader.USER_ACTION_THROTTLE_MS) return;
-      this._lastUserActionAt = now;
-
-      this.trigger(BookReader.eventNames.userAction);
+      this._signalUserAction();
     };
-    this._lastUserActionAt = -Infinity;
   }
   for (const eventName of ['pointerdown', 'keydown']) {
     this._userActionTarget?.removeEventListener(eventName, this._onUserAction, { capture: true });
@@ -1523,7 +1535,7 @@ BookReader.prototype.updateFirstIndex = function(
   this.trigger(BookReader.eventNames.pageChanged);
 
   // event to know if user is actively reading
-  this.trigger(BookReader.eventNames.userAction);
+  this._signalUserAction();
 };
 
 /**

@@ -5,16 +5,28 @@ let br;
 
 beforeEach(() => {
   document.body.innerHTML = '<div id="BookReader">';
-  br = new BookReader({ data: [[{ width: 123, height: 123, uri: 'https://archive.org/image0.jpg', pageNum: '1' }]] });
+  br = new BookReader({ data: [
+    [{ width: 123, height: 123, uri: 'https://archive.org/image0.jpg', pageNum: '1' }],
+    [{ width: 123, height: 123, uri: 'https://archive.org/image1.jpg', pageNum: '2' }],
+  ] });
   br.init();
 });
 
-afterEach(() => jest.restoreAllMocks());
+const USER_ACTION_EVENT = `BookReader:${BookReader.eventNames.userAction}`;
+/** @type {jest.Mock[]} */
+let listeners = [];
+
+afterEach(() => {
+  for (const listener of listeners) window.removeEventListener(USER_ACTION_EVENT, listener);
+  listeners = [];
+  jest.restoreAllMocks();
+});
 
 /** @returns {jest.Mock} */
 function listenForUserAction() {
   const listener = jest.fn();
-  window.addEventListener(`BookReader:${BookReader.eventNames.userAction}`, listener);
+  window.addEventListener(USER_ACTION_EVENT, listener);
+  listeners.push(listener);
   return listener;
 }
 
@@ -78,11 +90,20 @@ describe('when a shell wraps the BookReader', () => {
     shell.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     expect(listener).not.toHaveBeenCalled();
   });
+
+  test('UI that is not the book does not use up the throttle window', () => {
+    jest.spyOn(performance, 'now').mockReturnValue(10_000);
+    shell.isBookUiEvent = jest.fn().mockReturnValueOnce(false).mockReturnValue(true);
+    const listener = listenForUserAction();
+    shell.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    shell.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('throttling', () => {
   test('signals at most once per throttle window', () => {
-    const now = jest.spyOn(Date, 'now').mockReturnValue(10_000);
+    const now = jest.spyOn(performance, 'now').mockReturnValue(10_000);
     const listener = listenForUserAction();
     const keydown = () => br.refs.$brContainer[0].dispatchEvent(new KeyboardEvent('keydown', { bubbles: true }));
 
@@ -92,6 +113,24 @@ describe('throttling', () => {
 
     now.mockReturnValue(10_000 + BookReader.USER_ACTION_THROTTLE_MS);
     keydown();
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  test('a page change shares the window with DOM input', () => {
+    jest.spyOn(performance, 'now').mockReturnValue(10_000);
+    const listener = listenForUserAction();
+    br.refs.$brContainer[0].dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    br.updateFirstIndex(br.firstIndex + 1);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  test('signals during init do not use up the window', () => {
+    jest.spyOn(performance, 'now').mockReturnValue(10_000);
+    const listener = listenForUserAction();
+    br.init.initComplete = false;
+    br.updateFirstIndex(br.firstIndex + 1);
+    br.init.initComplete = true;
+    br.updateFirstIndex(br.firstIndex - 1);
     expect(listener).toHaveBeenCalledTimes(2);
   });
 });

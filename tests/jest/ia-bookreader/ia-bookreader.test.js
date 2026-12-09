@@ -527,6 +527,24 @@ describe('<ia-bookreader>', () => {
       expect(isBookUiEventFrom(el, loanBar)).toBe(false);
     });
 
+    test('is false for the header slot when forwarded through another shadow root', async () => {
+      // Mirrors petabox's <ia-book-theater>, which re-slots its own header into <ia-bookreader>'s.
+      const theater = fixtureSync(html`<div><button slot="header">Return now</button></div>`);
+      theater.attachShadow({ mode: 'open' }).innerHTML = `
+        <ia-bookreader>
+          <div slot="header"><slot name="header"></slot></div>
+        </ia-bookreader>`;
+      const el = theater.shadowRoot.querySelector('ia-bookreader');
+      Object.assign(el, {
+        item: { metadata: { identifier: 'foo' } },
+        sharedObserver: new SharedResizeObserver(),
+        modal: new ModalManager(),
+      });
+      await elementUpdated(el);
+
+      expect(isBookUiEventFrom(el, theater.querySelector('button'))).toBe(false);
+    });
+
     test('is true for the book in the main slot', async () => {
       const el = fixtureSync(container());
       await elementUpdated(el);
