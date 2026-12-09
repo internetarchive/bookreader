@@ -170,6 +170,14 @@ BookReader.prototype.setup = function(options) {
 
   /** @type {import('@/src/ia-bookreader/ia-bookreader.js').IaBookReader} */
   this.shell;
+  /** @type {HTMLElement} element the userAction listeners are bound to */
+  this._userActionTarget = null;
+  /** @type {(ev: Event) => void} */
+  this._onUserAction = null;
+  /** @type {number} `performance.now()` of the last userAction signal from patron input */
+  this._lastInputSignalAt = -Infinity;
+  /** @type {number} `performance.now()` of the last userAction signal from a page change */
+  this._lastPageChangeSignalAt = -Infinity;
 
   // Base server used by some api calls
   /** @deprecated */
@@ -725,6 +733,7 @@ BookReader.prototype.init = function() {
     plugin._bindNavigationHandlers();
   }
   this.setupKeyListeners();
+  this._setupUserActionListeners();
 
   this.lastScroll = (new Date().getTime());
   this.refs.$brContainer.on('scroll', this, function(e) {
@@ -842,6 +851,86 @@ BookReader.prototype.resize = function() {
     this._modes.mode2Up.resizePageView();
   }
   this.trigger(BookReader.eventNames.resize);
+};
+
+/**
+ * Registers the UI wrapping BookReader (e.g. `<ia-bookreader>`), which hosts book
+ * UI of its own — side menus, panels — outside BookReader's own element.
+ *
+ * @param {import('@/src/ia-bookreader/ia-bookreader.js').IaBookReader} shell
+ */
+BookReader.prototype.initShell = function (shell) {
+  this.shell = shell;
+  // Only the shell sees interactions with both its UI and BookReader's own.
+  this._setupUserActionListeners(shell);
+};
+
+/** Minimum gap between userAction signals, in ms. */
+BookReader.USER_ACTION_THROTTLE_MS = 1000;
+
+/**
+ * Signals that the patron is actively using the book, at most once per
+ * `USER_ACTION_THROTTLE_MS`. Holding a key or scrolling would otherwise signal
+ * many times a second, and each signal costs consumers work (ia-book-actions
+ * reads and writes IndexedDB).
+ *
+ * Patron input and page changes have separate windows. A page change is
+ * throttled by both, so the page turn a click causes adds no second signal.
+ * Input is throttled only by input, so a page change BookReader makes on its
+ * own (e.g. the jump to a deep-linked page just after init) cannot swallow
+ * the patron's next click.
+ *
+ * @protected also used by plugins whose input BookReader cannot see (tts)
+ * @param {object} [options]
+ * @param {boolean} [options.fromPageChange] the signal comes from a page change,
+ * not directly from patron input
+ */
+BookReader.prototype._signalUserAction = function ({ fromPageChange = false } = {}) {
+  // Signals from init() itself are not the patron's (ia-book-actions ignores
+  // them), so they must not use up a window.
+  if (this.init.initComplete) {
+    // Monotonic, unlike Date.now(), so a clock change cannot stall the signal.
+    const now = performance.now();
+    const last = fromPageChange
+      ? Math.max(this._lastInputSignalAt, this._lastPageChangeSignalAt)
+      : this._lastInputSignalAt;
+    if (now - last < BookReader.USER_ACTION_THROTTLE_MS) return;
+    if (fromPageChange) this._lastPageChangeSignalAt = now;
+    else this._lastInputSignalAt = now;
+  }
+  this.trigger(BookReader.eventNames.userAction);
+};
+
+/**
+ * Binds listeners that signal the patron is actively using the book.
+ *
+ * Consumers outside BookReader (e.g. ia-book-actions) use this to keep a loan
+ * from expiring while it is being read. The capture phase is required: several
+ * control handlers return `false`, which jQuery turns into `stopPropagation()`,
+ * so a bubbling listener would never see clicks on the navbar.
+ *
+ * @private
+ * @param {HTMLElement} [target] element to listen on; prefer the outermost one
+ * that holds book UI, since anything outside it is invisible to these listeners.
+ */
+BookReader.prototype._setupUserActionListeners = function (target = this.refs.$br[0]) {
+  if (!target || target === this._userActionTarget) return;
+
+  if (!this._onUserAction) {
+    this._onUserAction = (ev) => {
+      // e.g. the loan bar in <ia-bookreader>'s header, whose own buttons
+      // (Return now, Borrow) must not also renew the loan.
+      if (this.shell?.isBookUiEvent?.(ev) === false) return;
+      this._signalUserAction();
+    };
+  }
+  // `click` as well, for assistive tech that activates controls with a click
+  // alone; with an ordinary click, the throttle merges it into the pointerdown.
+  for (const eventName of ['pointerdown', 'keydown', 'click']) {
+    this._userActionTarget?.removeEventListener(eventName, this._onUserAction, { capture: true });
+    target.addEventListener(eventName, this._onUserAction, { capture: true });
+  }
+  this._userActionTarget = target;
 };
 
 /**
@@ -1493,7 +1582,7 @@ BookReader.prototype.updateFirstIndex = function(
   this.trigger(BookReader.eventNames.pageChanged);
 
   // event to know if user is actively reading
-  this.trigger(BookReader.eventNames.userAction);
+  this._signalUserAction({ fromPageChange: true });
 };
 
 /**

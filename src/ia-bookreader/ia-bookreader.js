@@ -493,6 +493,20 @@ export class IaBookReader extends LitElement {
   }
 
   /**
+   * Whether an event came from book UI, rather than from the header slot.
+   * The header holds page chrome such as the loan bar (ia-book-actions), so
+   * using it is not reading the book.
+   *
+   * @param {Event} ev
+   * @returns {boolean}
+   */
+  isBookUiEvent(ev) {
+    // Must match the header wrapper in render().
+    const header = this.shadowRoot?.querySelector('iaux-item-navigator > div[slot="header"]');
+    return !header || !ev.composedPath().includes(header);
+  }
+
+  /**
    * Core bookreader event handler registry
    *
    * NOTE: we are trying to keep bookreader's instance in scope
@@ -501,7 +515,7 @@ export class IaBookReader extends LitElement {
   _bindEventListeners() {
     window.addEventListener('BookReader:PostInit', /** @param {CustomEvent} e */ (e) => {
       this.bookreader = e.detail.props;
-      this.bookreader.shell = this;
+      this.bookreader.initShell(this);
       this.bookReaderLoaded = true;
       this.bookReaderCannotLoad = false;
       this.loaded = true;
