@@ -174,8 +174,10 @@ BookReader.prototype.setup = function(options) {
   this._userActionTarget = null;
   /** @type {(ev: Event) => void} */
   this._onUserAction = null;
-  /** @type {number} `performance.now()` of the last userAction signal */
-  this._lastUserActionAt = -Infinity;
+  /** @type {number} `performance.now()` of the last userAction signal from patron input */
+  this._lastInputSignalAt = -Infinity;
+  /** @type {number} `performance.now()` of the last userAction signal from a page change */
+  this._lastPageChangeSignalAt = -Infinity;
 
   // Base server used by some api calls
   /** @deprecated */
@@ -872,18 +874,29 @@ BookReader.USER_ACTION_THROTTLE_MS = 1000;
  * many times a second, and each signal costs consumers work (ia-book-actions
  * reads and writes IndexedDB).
  *
+ * Patron input and page changes have separate windows. A page change is
+ * throttled by both, so the page turn a click causes adds no second signal.
+ * Input is throttled only by input, so a page change BookReader makes on its
+ * own (e.g. the jump to a deep-linked page just after init) cannot swallow
+ * the patron's next click.
+ *
  * @protected also used by plugins whose input BookReader cannot see (tts)
+ * @param {object} [options]
+ * @param {boolean} [options.fromPageChange] the signal comes from a page change,
+ * not directly from patron input
  */
-BookReader.prototype._signalUserAction = function () {
+BookReader.prototype._signalUserAction = function ({ fromPageChange = false } = {}) {
   // Signals from init() itself are not the patron's (ia-book-actions ignores
-  // them), so they must not use up the window. A page change just after init,
-  // such as the jump to a deep-linked page, does use it; consumers count that
-  // as activity anyway, so a click in the same second adds nothing.
+  // them), so they must not use up a window.
   if (this.init.initComplete) {
     // Monotonic, unlike Date.now(), so a clock change cannot stall the signal.
     const now = performance.now();
-    if (now - this._lastUserActionAt < BookReader.USER_ACTION_THROTTLE_MS) return;
-    this._lastUserActionAt = now;
+    const last = fromPageChange
+      ? Math.max(this._lastInputSignalAt, this._lastPageChangeSignalAt)
+      : this._lastInputSignalAt;
+    if (now - last < BookReader.USER_ACTION_THROTTLE_MS) return;
+    if (fromPageChange) this._lastPageChangeSignalAt = now;
+    else this._lastInputSignalAt = now;
   }
   this.trigger(BookReader.eventNames.userAction);
 };
@@ -1569,7 +1582,7 @@ BookReader.prototype.updateFirstIndex = function(
   this.trigger(BookReader.eventNames.pageChanged);
 
   // event to know if user is actively reading
-  this._signalUserAction();
+  this._signalUserAction({ fromPageChange: true });
 };
 
 /**

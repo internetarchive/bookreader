@@ -122,12 +122,29 @@ describe('throttling', () => {
     expect(listener).toHaveBeenCalledTimes(2);
   });
 
-  test('a page change shares the window with DOM input', () => {
+  test('the page change a click causes adds no second signal', () => {
     jest.spyOn(performance, 'now').mockReturnValue(10_000);
     const listener = listenForUserAction();
     br.refs.$brContainer[0].dispatchEvent(new Event('pointerdown', { bubbles: true }));
     br.updateFirstIndex(br.firstIndex + 1);
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  test('page changes are throttled among themselves', () => {
+    jest.spyOn(performance, 'now').mockReturnValue(10_000);
+    const listener = listenForUserAction();
+    br.updateFirstIndex(br.firstIndex + 1);
+    br.updateFirstIndex(br.firstIndex - 1);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  test('a page change BookReader makes on its own does not swallow the next click', () => {
+    // e.g. the jump to a deep-linked page just after init
+    jest.spyOn(performance, 'now').mockReturnValue(10_000);
+    const listener = listenForUserAction();
+    br.updateFirstIndex(br.firstIndex + 1);
+    br.refs.$brContainer[0].dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(listener).toHaveBeenCalledTimes(2);
   });
 
   test('signals during init do not use up the window', () => {
