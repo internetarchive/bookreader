@@ -9,7 +9,7 @@ import { LitElement, html, css } from 'lit';
 
 // Loads the BookReader core (also sets window.BookReader), so this is the one entrypoint
 import BookReader from '../BookReader.js';
-import '@internetarchive/ia-item-navigator';
+import '@internetarchive/elements/ia-item-navigator/ia-item-navigator';
 import '@internetarchive/modal-manager';
 import { SharedResizeObserver } from '@internetarchive/shared-resize-observer';
 import '@internetarchive/icon-ia-logo';
@@ -104,10 +104,10 @@ export class IaBookReader extends LitElement {
 
   /**
    * The item navigator element that renders the side menus.
-   * @returns {(HTMLElement & { openShortcut(menuId: string): void, toggleMenu(): void }) | null}
+   * @type {import('@internetarchive/elements/ia-item-navigator/ia-item-navigator').IAItemNavigator}
    */
   get itemNav() {
-    return this.shadowRoot.querySelector('iaux-item-navigator');
+    return this.shadowRoot.querySelector('ia-item-navigator');
   }
 
   constructor() {
@@ -836,13 +836,12 @@ export class IaBookReader extends LitElement {
 
   render() {
     return html`
-      <iaux-item-navigator
+      <ia-item-navigator
+        ?has-menu=${this.menuContents?.length > 0}
         ?viewportInFullscreen=${this.fullscreen}
-        .basehost=${this.baseHost}
-        .item=${this.item}
-        .modal=${this.modal}
+        .baseHost=${this.baseHost}
+        .identifier=${this.item?.metadata?.identifier}
         .loaded=${this.loaded}
-        .sharedObserver=${this.sharedObserver}
         ?signedIn=${this.signedIn}
         .menuShortcuts=${this.menuShortcuts}
         .menuContents=${this.menuContents}
@@ -854,7 +853,7 @@ export class IaBookReader extends LitElement {
         <div slot="main">
           ${(this.bookReaderCannotLoad || this.previewOnly) ? this.placeholder : html`<slot name="main"></slot>`}
         </div>
-      </iaux-item-navigator>
+      </ia-item-navigator>
     `;
   }
 
@@ -877,7 +876,7 @@ export class IaBookReader extends LitElement {
       }
 
       :host([fullscreen]),
-      iaux-item-navigator[viewportinfullscreen] {
+      ia-item-navigator[viewportinfullscreen] {
         position: fixed;
         inset: 0;
         height: 100%;
@@ -893,6 +892,14 @@ export class IaBookReader extends LitElement {
         display: flex;
         width: 100%;
         height: 100%;
+      }
+
+      /* While the side panel is closed and has menus, the item navigator pads
+         its reader by the width of the menu rail (42px). The rail floats over
+         the book, so take that padding back and keep the book at full width. */
+      ia-item-navigator[has-menu]:not([menuopened]) div[slot="main"] {
+        margin-left: -42px;
+        width: calc(100% + 42px);
       }
 
       slot {
@@ -917,27 +924,29 @@ export class IaBookReader extends LitElement {
         max-height: 300px;
       }
 
-      iaux-item-navigator {
+      ia-item-navigator {
         display: block;
         width: 100%;
         min-height: var(--br-height, inherit);
         height: var(--br-height, 100%);
         color: var(--primaryTextColor);
-        --menuButtonLabelDisplay: block;
-        --menuWidth: 320px;
-        --menuSliderBg: var(--secondaryBGColor);
-        --activeButtonBg: var(--tertiaryBGColor);
-        --subpanelRightBorderColor: var(--secondaryCTABorder);
-        --animationTiming: 100ms;
+        --item-navigator-text-color: var(--primaryTextColor);
+        --item-navigator-menu-button-label-display: block;
+        --item-navigator-menu-width: 320px;
+        --item-navigator-menu-slider-bg: var(--secondaryBGColor);
+        --item-navigator-active-button-bg: var(--tertiaryBGColor);
+        --item-navigator-border-color: var(--secondaryCTABorder);
+        --item-navigator-animation-timing: 100ms;
+        --item-navigator-icon-color: var(--primaryTextColor);
+        --item-navigator-icon-active-color: var(--primaryTextColor);
+        --item-navigator-icon-inactive-color: var(--primaryTextColor);
+        --item-navigator-header-icon-size: 2rem;
+        --item-navigator-icon-size: 2.4rem;
+        --item-navigator-share-embed-bg: var(--secondaryBGColor);
         --iconFillColor: var(--primaryTextColor);
         --iconStrokeColor: var(--primaryTextColor);
-        --menuSliderHeaderIconHeight: 2rem;
-        --menuSliderHeaderIconWidth: 2rem;
         --iconWidth: 2.4rem;
         --iconHeight: 2.4rem;
-        --shareLinkColor: var(--primaryTextColor);
-        --shareIconBorder: var(--primaryTextColor);
-        --shareIconBg: var(--secondaryBGColor);
         --activityIndicatorLoadingDotColor: var(--primaryTextColor);
         --activityIndicatorLoadingRingColor: var(--primaryTextColor);
       }
