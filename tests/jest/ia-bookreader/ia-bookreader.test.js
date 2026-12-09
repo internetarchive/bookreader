@@ -505,6 +505,35 @@ describe('<ia-bookreader>', () => {
       expect(el.manageFullScreenBehavior.callCount).toEqual(1);
     });
   });
+  describe('isBookUiEvent', () => {
+    /**
+     * @param {HTMLElement} el the <ia-bookreader>
+     * @param {HTMLElement} source element the event starts from
+     */
+    function isBookUiEventFrom(el, source) {
+      let result;
+      el.addEventListener('pointerdown', (ev) => { result = el.isBookUiEvent(ev); }, { capture: true, once: true });
+      source.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+      return result;
+    }
+
+    test('is false for the header slot, which holds the loan bar', async () => {
+      const el = fixtureSync(container());
+      const loanBar = document.createElement('div');
+      loanBar.slot = 'header';
+      el.appendChild(loanBar);
+      await elementUpdated(el);
+
+      expect(isBookUiEventFrom(el, loanBar)).toBe(false);
+    });
+
+    test('is true for the book in the main slot', async () => {
+      const el = fixtureSync(container());
+      await elementUpdated(el);
+
+      expect(isBookUiEventFrom(el, el.querySelector('#BookReader'))).toBe(true);
+    });
+  });
   describe('Handles Restricted Books', () => {
     describe('contextMenu is prevented when book is restricted', () => {
       it('watches on `div.BRscreen`', async () => {

@@ -834,6 +834,9 @@ BookReader.prototype.initShell = function (shell) {
   this._setupUserActionListeners(shell);
 };
 
+/** Minimum gap between userAction signals from DOM input, in ms. */
+BookReader.USER_ACTION_THROTTLE_MS = 1000;
+
 /**
  * Binds listeners that signal the patron is actively using the book.
  *
@@ -850,7 +853,20 @@ BookReader.prototype._setupUserActionListeners = function (target = this.refs.$b
   if (!target || target === this._userActionTarget) return;
 
   if (!this._onUserAction) {
-    this._onUserAction = () => this.trigger(BookReader.eventNames.userAction);
+    this._onUserAction = (ev) => {
+      // e.g. the loan bar in <ia-bookreader>'s header, whose own buttons
+      // (Return now, Borrow) must not also renew the loan.
+      if (this.shell?.isBookUiEvent?.(ev) === false) return;
+
+      // Holding a key repeats keydown many times a second, and each signal
+      // costs consumers work (ia-book-actions reads and writes IndexedDB).
+      const now = Date.now();
+      if (now - this._lastUserActionAt < BookReader.USER_ACTION_THROTTLE_MS) return;
+      this._lastUserActionAt = now;
+
+      this.trigger(BookReader.eventNames.userAction);
+    };
+    this._lastUserActionAt = -Infinity;
   }
   for (const eventName of ['pointerdown', 'keydown']) {
     this._userActionTarget?.removeEventListener(eventName, this._onUserAction, { capture: true });

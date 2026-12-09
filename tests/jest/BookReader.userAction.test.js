@@ -9,6 +9,8 @@ beforeEach(() => {
   br.init();
 });
 
+afterEach(() => jest.restoreAllMocks());
+
 /** @returns {jest.Mock} */
 function listenForUserAction() {
   const listener = jest.fn();
@@ -63,8 +65,33 @@ describe('when a shell wraps the BookReader', () => {
   });
 
   test('signals a user action exactly once for UI inside the BookReader', () => {
+    // Without the throttle, a listener left bound on both elements would fire twice.
+    jest.replaceProperty(BookReader, 'USER_ACTION_THROTTLE_MS', 0);
     const listener = listenForUserAction();
     br.refs.$brContainer[0].dispatchEvent(new Event('pointerdown', { bubbles: true }));
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  test('does not signal a user action for UI the shell says is not the book', () => {
+    shell.isBookUiEvent = () => false;
+    const listener = listenForUserAction();
+    shell.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+describe('throttling', () => {
+  test('signals at most once per throttle window', () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(10_000);
+    const listener = listenForUserAction();
+    const keydown = () => br.refs.$brContainer[0].dispatchEvent(new KeyboardEvent('keydown', { bubbles: true }));
+
+    keydown();
+    keydown();
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    now.mockReturnValue(10_000 + BookReader.USER_ACTION_THROTTLE_MS);
+    keydown();
+    expect(listener).toHaveBeenCalledTimes(2);
   });
 });
