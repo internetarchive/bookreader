@@ -19,12 +19,12 @@ export class TtsPlugin extends BookReaderPlugin {
   options = {
     enabled: true,
     /**
-     * @type {import('@/src/util/strings.js').StringWithVars}
+     * @type {import('../../util/strings.js').StringWithVars}
      * The URL where to get PageChunk objects for a given page. Expects a var `pageIndex`
      **/
     pageChunkUrl: 'https://{{server}}/BookReader/BookReaderGetTextWrapper.php?path={{bookPath|urlencode}}_djvu.xml&page={{pageIndex}}&callback=false',
     /**
-     * @type {import('@/src/util/strings.js').StringWithVars}
+     * @type {import('../../util/strings.js').StringWithVars}
      * The URL for converting text to audio if the web SpeechSynthesis API is not supported.
      * Provided variables:
      *  - `text` -- the text to convert to audio
@@ -63,6 +63,7 @@ export class TtsPlugin extends BookReaderPlugin {
       this.ttsEngine = new TTSEngine({
         pageChunkUrl: applyVariables(this.options.pageChunkUrl, this.br.options.vars),
         bookLanguage: toISO6391(this.br.options.bookLanguage),
+        br: this.br,
         onLoadingStart: this.br.showProgressPopup.bind(this.br, 'Loading audio...'),
         onLoadingComplete: this.br.removeProgressPopup.bind(this.br),
         onDone: this.stop.bind(this),
@@ -101,7 +102,7 @@ export class TtsPlugin extends BookReaderPlugin {
 
   /**
    * @override
-   * @param {import ("@/src/BookReader/PageContainer.js").PageContainer} pageContainer
+   * @param {import("../../BookReader/PageContainer.js").PageContainer} pageContainer
    */
   _configurePageContainer(pageContainer) {
     if (this.options.enabled && pageContainer.page && pageContainer.page.index in this._ttsBoxesByIndex) {

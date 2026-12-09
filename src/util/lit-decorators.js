@@ -7,7 +7,9 @@
 // updates. These wrappers let Lit install its accessor, then hand Babel that
 // accessor as the field's descriptor so no instance property gets defined. A
 // field's initial value is assigned through the accessor when the element is
-// constructed, like TypeScript's experimentalDecorators does.
+// constructed, like TypeScript's experimentalDecorators does. That happens in
+// the base constructor, before the subclass's own fields are set, so an initial
+// value must not read other instance fields.
 //
 // Lit 2 and Lit 3 both support the legacy decorator calling convention these
 // wrap, so the same code runs against either.
