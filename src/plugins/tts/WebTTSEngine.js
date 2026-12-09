@@ -1,4 +1,3 @@
-/* global br */
 import { isChrome, isFirefox, isAndroid } from '../../util/browserSniffing.js';
 import { DEBUG_READ_ALOUD } from './utils.js';
 import { promisifyEvent, sleep } from '../../BookReader/utils.js';
@@ -56,6 +55,7 @@ export default class WebTTSEngine extends AbstractTTSEngine {
   start(leafIndex, numLeafs) {
     // Need to run in this function to capture user intent to start playing audio
     if ('mediaSession' in navigator) {
+      const br = this.opts.br || window.br;
       /**
        * According to https://developers.google.com/web/updates/2017/02/media-session#implementation_notes , it needs to be at least 5 seconds
        * long to allow usage of the media sessions api
