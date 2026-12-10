@@ -5,6 +5,7 @@ import 'jquery-ui/ui/widget.js';
 import 'jquery-ui/ui/widgets/mouse.js';
 import 'jquery-ui/ui/widgets/slider.js';
 import { EVENTS } from '../events.js';
+import { DEFAULT_OPTIONS } from '../options.js';
 import { throttle } from '../utils.js';
 
 export class Navbar {
@@ -190,6 +191,28 @@ export class Navbar {
       .end()
       .find('.BRtooltip')
       .text(tooltipText);
+  }
+
+  updatePageButtonLabels() {
+    if (!this.$nav) return;
+
+    const { br } = this;
+    const isRTL = br.pageProgression === 'rl';
+    const labels = [
+      ['bookLeft', '.book_left', isRTL ? 'Next page' : 'Previous page'],
+      ['bookRight', '.book_right', isRTL ? 'Previous page' : 'Next page'],
+    ];
+
+    for (const [name, selector, singlePageLabel] of labels) {
+      const { label, template } = br.options.controls[name];
+      if (template || label !== DEFAULT_OPTIONS.controls[name].label) continue;
+
+      const text = br.mode === br.constMode2up ? label : singlePageLabel;
+      this.$nav.find(selector)
+        .attr('title', text)
+        .find('.BRtooltip')
+        .text(text);
+    }
   }
 
   /**
