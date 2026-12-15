@@ -60,6 +60,18 @@ describe('Plugin: Search', () => {
       .toHaveProperty('suppressFragmentChange', false);
   });
 
+  test.each([
+    ['?q=hello+world', 'hello world'],
+    ['?q=C%2B%2B', 'C++'],
+    ['?q=100%25', '100%'],
+  ])('On init, it searches for the term in the %s query string', (queryString, term) => {
+    br.plugins.search.search = jest.fn();
+    br.readQueryString = jest.fn(() => queryString);
+    br.init();
+
+    expect(br.plugins.search.search.mock.calls[0][0]).toBe(term);
+  });
+
   test('On init with #focus=search in URL hash, it opens the search panel without searching', () => {
     br.plugins.search.search = jest.fn();
     br.urlPlugin = { pullFromAddressBar: jest.fn(), getUrlParam: jest.fn(() => 'search') };
