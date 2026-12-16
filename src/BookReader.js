@@ -780,10 +780,12 @@ BookReader.prototype.init = function() {
     }
   }
 
+  // init() can run again on the same instance (eg archive.org re-inits after a loan renewal)
+  this.fader?.detach();
   this.fader = new ChromeFader(this.activeMode.scrollContainer);
   this.fader.clickableContentSelector = '.BRpageFlipping, br-leaf-edges';
   this.fader.ignorePointerLeaveOnSelector = 'br-select-menu';
-  if (this.shouldAutoHideChrome()) this.fader.attach();
+  this.updateChromeAutoHiding();
 
   this.init.initComplete = true;
   this.trigger(BookReader.eventNames.PostInit);
@@ -1141,6 +1143,17 @@ BookReader.prototype.shouldAutoHideChrome = function() {
 };
 
 /**
+ * Attaches or detaches the chrome fader to match `shouldAutoHideChrome()`. While
+ * auto-hiding, the body gets `BRautoHidingChrome`, so the header can overlay the book.
+ */
+BookReader.prototype.updateChromeAutoHiding = function() {
+  const autoHide = this.shouldAutoHideChrome();
+  if (autoHide) this.fader.attach();
+  else this.fader?.detach();
+  $(document.body).toggleClass('BRautoHidingChrome', autoHide);
+};
+
+/**
  * Resizes the inner container to fit within the visible space to prevent
  * the top toolbar and bottom navbar from clipping the visible book
  *
@@ -1398,7 +1411,7 @@ BookReader.prototype.switchMode = function(
     this._modes.mode2Up.prepare();
   }
   this.fader?.changeScrollElement(this.activeMode.scrollContainer);
-  if (this.shouldAutoHideChrome()) this.fader.attach();
+  this.updateChromeAutoHiding();
 
   if (!(this.suppressFragmentChange || suppressFragmentChange)) {
     this.trigger(BookReader.eventNames.fragmentChange);
@@ -1470,7 +1483,7 @@ BookReader.prototype.enterFullscreen = async function(bindKeyboardControls = tru
 
   this.isFullscreenActive = true;
 
-  if (this.shouldAutoHideChrome()) this.fader.attach();
+  this.updateChromeAutoHiding();
 
   // Change tooltip of fullscreen button
   this.$('.BRnav .BRicon.full').attr('title', 'Exit fullscreen');
@@ -1520,7 +1533,7 @@ BookReader.prototype.exitFullScreen = async function () {
 
   this.isFullscreenActive = false;
 
-  this.fader?.detach();
+  this.updateChromeAutoHiding();
 
   this.$('.BRnav .BRicon.full').attr('title', 'Go fullscreen');
   this.$('.BRnav .BRicon.full .BRtooltip').text('Go fullscreen');

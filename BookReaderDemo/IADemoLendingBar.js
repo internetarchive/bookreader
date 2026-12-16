@@ -71,7 +71,7 @@ export const LENDING_BAR_STATES = {
  * Shows the lending bar in a mock state, without re-initializing BookReader.
  * @param {keyof LENDING_BAR_STATES} stateName
  */
-export async function showLendingBar(stateName) {
+export function showLendingBar(stateName) {
   const { userid, status, barType = 'action' } = LENDING_BAR_STATES[stateName];
   const wrapper = document.querySelector('#IABookReaderMessageWrapper');
   const bar = wrapper.querySelector('ia-book-actions') || document.createElement('ia-book-actions');
@@ -82,26 +82,15 @@ export async function showLendingBar(stateName) {
   bar.barType = barType;
   bar.lendingStatus = { ...BASE_LENDING_STATUS, ...status, userid };
   bar.classList.add('focus-on-child-only');
+  // A mock state isn't a real loan, so it mustn't re-init BookReader the way the
+  // archive.org-injected bar's callback does
+  bar.lendingBarPostInit = () => {};
   wrapper.append(bar);
   wrapper.style.display = '';
-  await bar.updateComplete;
-  await refreshHeaderHeight();
 }
 
-export async function hideLendingBar() {
+export function hideLendingBar() {
   const wrapper = document.querySelector('#IABookReaderMessageWrapper');
   wrapper.querySelector('ia-book-actions')?.remove();
   wrapper.style.display = 'none';
-  await refreshHeaderHeight();
-}
-
-/**
- * iaux-item-navigator pins its header slot to the header's height as of its
- * last render, so it must re-render when the bar appears or disappears.
- */
-async function refreshHeaderHeight() {
-  const navigator = document.querySelector('ia-bookreader').shadowRoot.querySelector('iaux-item-navigator');
-  navigator.requestUpdate();
-  await navigator.updateComplete;
-  window.br?.resize();
 }

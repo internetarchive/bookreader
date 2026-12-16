@@ -108,10 +108,10 @@ ia-bookreader::part(minimized-menu) {
   transition: opacity 0.15s ease-out, translate 0.15s ease-out;
 }
 
-// In fullscreen, ia-bookreader's header (eg the archive.org lending bar) overlays
-// the book so it can fade with the rest of the chrome. Out of flow, it no longer
-// takes height from the book.
-.BRfullscreenActive ia-bookreader > [slot="header"] {
+// While the chrome auto-hides, ia-bookreader's header (eg the archive.org lending bar)
+// overlays the book so it can fade with the rest of the chrome. Out of flow, it no
+// longer takes height from the book.
+.BRautoHidingChrome ia-bookreader > [slot="header"] {
   position: absolute;
   top: 0;
   left: 0;
