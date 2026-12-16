@@ -145,7 +145,7 @@ ia-bookreader::part(minimized-menu) {
   }
 
   ia-bookreader::part(minimized-menu) {
-    translate: calc((1 - var(--br-fade-progress, 0)) * -100%) 0;
+    translate: 0 calc((1 - var(--br-fade-progress, 0)) * -30px);
   }
 
   .BRchrome-toggle {
