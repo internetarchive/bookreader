@@ -111,7 +111,7 @@ ia-bookreader::part(minimized-menu) {
 // In fullscreen, ia-bookreader's header (eg the archive.org lending bar) overlays
 // the book so it can fade with the rest of the chrome. Out of flow, it no longer
 // takes height from the book.
-.BRautoHidingChrome.BRfullscreenActive ia-bookreader > [slot="header"] {
+.BRfullscreenActive ia-bookreader > [slot="header"] {
   position: absolute;
   top: 0;
   left: 0;
@@ -134,32 +134,6 @@ ia-bookreader::part(minimized-menu) {
   }
 }
 
-.BRfooter .BRchrome-toggle {
-  position: absolute;
-  top: 2px;
-  right: 30px;
-  translate: 0 -100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(6px);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-bottom: 0;
-  border-radius: 5px 6px 0 0;
-  color: white;
-  cursor: pointer;
-  transition: opacity 0.15s ease-out, translate 0.15s ease-out, background 0.15s;
-  z-index: 0;
-
-  &:hover { background: rgba(0, 0, 0, 0.75); }
-
-  svg { transition: rotate 0.15s ease-out; }
-}
-
 .BRfaded {
   .BRnav:not(:has(:focus-visible)), ia-bookreader::part(minimized-menu) {
     opacity: var(--br-fade-progress, 0);
@@ -178,14 +152,6 @@ ia-bookreader::part(minimized-menu) {
     opacity: var(--br-fade-progress, 0);
     pointer-events: none;
     translate: 0 calc((1 - var(--br-fade-progress, 0)) * -100%);
-  }
-
-  .BRchrome-toggle {
-    opacity: 0.6;
-    pointer-events: auto;
-    border: 0;
-    svg { rotate: 180deg; }
-    // translate: 0 -2px;
   }
 }
 
