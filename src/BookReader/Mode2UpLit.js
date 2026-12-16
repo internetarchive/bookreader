@@ -678,10 +678,9 @@ export class Mode2UpLit extends LitElement {
 
     const $page = $(ev.target).closest('.BRpagecontainer');
     if (!$page.length) return;
-    const pageBoundingBox = $page[0].getBoundingClientRect();
-    if ($page.data('side') == 'L' && ev.clientX < pageBoundingBox.left + pageBoundingBox.width * 2 / 3) {
+    if ($page.data('side') == 'L') {
       this.br.left();
-    } else if ($page.data('side') == 'R' && ev.clientX > pageBoundingBox.right - pageBoundingBox.width * 2 / 3) {
+    } else if ($page.data('side') == 'R') {
       this.br.right();
     }
   }
