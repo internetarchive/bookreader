@@ -21,9 +21,6 @@ export class ChromeFader {
      */
     ignorePointerLeaveOnSelector = null;
 
-    /** @type {string | null} */
-    ignoreOutsidePointerDownOnSelector = null;
-
     /** Whether the chrome is currently visible */
     isShowing = true;
 
@@ -140,7 +137,6 @@ export class ChromeFader {
     _handleOutsidePointerDown = (ev) => {
       if (this._scrollElement.contains(/** @type {Node} */ (ev.target))) return;
       if (this.ignorePointerLeaveOnSelector && ev.target.closest(this.ignorePointerLeaveOnSelector)) return;
-      if (this.ignoreOutsidePointerDownOnSelector && /** @type {Element} */ (ev.target)?.closest(this.ignoreOutsidePointerDownOnSelector)) return;
       this.log('ScrollFader outside pointerdown');
       this.modeInactive();
     }

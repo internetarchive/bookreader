@@ -780,14 +780,10 @@ BookReader.prototype.init = function() {
     }
   }
 
-  if (this.plugins.experiments?.isEnabled('autoHidingChrome')) {
-    this.fader = new ChromeFader(this.activeMode.scrollContainer);
-    this.fader.clickableContentSelector = '.BRpageFlipping, br-leaf-edges';
-    this.fader.ignorePointerLeaveOnSelector = 'br-select-menu';
-    this.fader.ignoreOutsidePointerDownOnSelector = '.BRchrome-toggle';
-    if (this.shouldAutoHideChrome()) this.fader.attach();
-    $(document.body).addClass('BRautoHidingChrome');
-  }
+  this.fader = new ChromeFader(this.activeMode.scrollContainer);
+  this.fader.clickableContentSelector = '.BRpageFlipping, br-leaf-edges';
+  this.fader.ignorePointerLeaveOnSelector = 'br-select-menu';
+  if (this.shouldAutoHideChrome()) this.fader.attach();
 
   this.init.initComplete = true;
   this.trigger(BookReader.eventNames.PostInit);
