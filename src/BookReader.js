@@ -786,6 +786,7 @@ BookReader.prototype.init = function() {
     this.fader.ignorePointerLeaveOnSelector = 'br-select-menu';
     this.fader.ignoreOutsidePointerDownOnSelector = '.BRchrome-toggle';
     if (this.isFullscreenActive) this.fader.attach();
+    $(document.body).addClass('BRautoHidingChrome');
   }
 
   this.init.initComplete = true;

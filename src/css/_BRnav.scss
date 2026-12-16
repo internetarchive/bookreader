@@ -108,6 +108,32 @@ ia-bookreader::part(minimized-menu) {
   transition: opacity 0.15s ease-out, translate 0.15s ease-out;
 }
 
+// In fullscreen, ia-bookreader's header (eg the archive.org lending bar) overlays
+// the book so it can fade with the rest of the chrome. Out of flow, it no longer
+// takes height from the book.
+.BRautoHidingChrome.BRfullscreenActive ia-bookreader > [slot="header"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2; // above iaux-item-navigator's #reader (z-index: 1)
+  transition: opacity 0.15s ease-out, translate 0.15s ease-out;
+  background: none;
+  // Only the floating bar itself is clickable, not the space around it
+  pointer-events: none;
+
+  > ia-book-actions {
+    width: fit-content;
+    max-width: calc(100% - 16px);
+    margin: 4px auto 0;
+    padding: 3px 12px;
+    border-radius: 6px;
+    // Same as the footer controls
+    @include brDarkControls;
+    pointer-events: auto;
+  }
+}
+
 .BRfooter .BRchrome-toggle {
   position: absolute;
   top: 2px;
@@ -146,6 +172,12 @@ ia-bookreader::part(minimized-menu) {
 
   ia-bookreader::part(minimized-menu) {
     translate: 0 calc((1 - var(--br-fade-progress, 0)) * -30px);
+  }
+
+  ia-bookreader > [slot="header"]:not(:has(:focus-visible)) {
+    opacity: var(--br-fade-progress, 0);
+    pointer-events: none;
+    translate: 0 calc((1 - var(--br-fade-progress, 0)) * -100%);
   }
 
   .BRchrome-toggle {
