@@ -785,7 +785,7 @@ BookReader.prototype.init = function() {
     this.fader.clickableContentSelector = '.BRpageFlipping, br-leaf-edges';
     this.fader.ignorePointerLeaveOnSelector = 'br-select-menu';
     this.fader.ignoreOutsidePointerDownOnSelector = '.BRchrome-toggle';
-    if (this.isFullscreenActive) this.fader.attach();
+    if (this.shouldAutoHideChrome()) this.fader.attach();
     $(document.body).addClass('BRautoHidingChrome');
   }
 
@@ -1135,6 +1135,16 @@ BookReader.prototype.zoom = function(direction) {
 };
 
 /**
+ * Whether the chrome should currently auto-hide. In 2up on touch-only devices it
+ * always shows, since a tap on a page there flips it.
+ * @returns {boolean}
+ */
+BookReader.prototype.shouldAutoHideChrome = function() {
+  if (!this.fader || !this.isFullscreenActive) return false;
+  return !(this.mode == this.constMode2up && window.matchMedia('(any-hover: none)').matches);
+};
+
+/**
  * Resizes the inner container to fit within the visible space to prevent
  * the top toolbar and bottom navbar from clipping the visible book
  *
@@ -1145,7 +1155,7 @@ BookReader.prototype.zoom = function(direction) {
  */
 BookReader.prototype.resizeBRcontainer = function(animate) {
   const top = this.getToolBarHeight();
-  const bottom = this.fader && this.isFullscreenActive ? 0 : this.getFooterHeight();
+  const bottom = this.shouldAutoHideChrome() ? 0 : this.getFooterHeight();
   if (animate) {
     this.refs.$brContainer.animate({ top, bottom }, this.constResizeAnimationDuration, 'linear');
   } else {
@@ -1372,6 +1382,7 @@ BookReader.prototype.switchMode = function(
 
   this.fader?.detach();
   this.mode = mode;
+  if (this.fader) this.resizeBRcontainer();
 
   // reinstate scale if moving from thumbnail view
   if (this.pageScale !== this.reduce) {
@@ -1391,7 +1402,7 @@ BookReader.prototype.switchMode = function(
     this._modes.mode2Up.prepare();
   }
   this.fader?.changeScrollElement(this.activeMode.scrollContainer);
-  if (this.isFullscreenActive) this.fader?.attach();
+  if (this.shouldAutoHideChrome()) this.fader.attach();
 
   if (!(this.suppressFragmentChange || suppressFragmentChange)) {
     this.trigger(BookReader.eventNames.fragmentChange);
@@ -1463,7 +1474,7 @@ BookReader.prototype.enterFullscreen = async function(bindKeyboardControls = tru
 
   this.isFullscreenActive = true;
 
-  this.fader?.attach();
+  if (this.shouldAutoHideChrome()) this.fader.attach();
 
   // Change tooltip of fullscreen button
   this.$('.BRnav .BRicon.full').attr('title', 'Exit fullscreen');
