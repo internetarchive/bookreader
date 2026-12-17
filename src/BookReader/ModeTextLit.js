@@ -2,7 +2,7 @@
 import { customElement, property, query } from 'lit/decorators.js';
 import { html, LitElement } from 'lit';
 import '@lit-labs/virtualizer';
-import { genToArray, sleep } from './utils.js';
+import { genToArray } from './utils.js';
 /** @typedef {import('./BookModel.js').PageIndex} PageIndex */
 /** @typedef {import('./BookModel.js').PageModel} PageModel */
 /** @typedef {import('./BookModel.js').BookModel} BookModel */
@@ -115,77 +115,5 @@ export class ModeTextLit extends LitElement {
         @visibilityChanged=${this.updateVisibleRegion.bind(this)}
       ></lit-virtualizer>
     `;
-  }
-}
-
-
-/**
- * @template {string | number | symbol} TKey
- * @template {object} TValue
- */
-@customElement('br-cached-dom-element')
-class CachedDomElement extends LitElement {
-  /** @type {Record<TKey, TValue | Promise<void>>} */
-  @property({ type: Object })
-  cache;
-
-  /** @type {function(): TValue} */
-  @property({ type: Function })
-  createValue;
-
-  /** @type {function(TValue): HTMLElement | import('lit').TemplateResult} */
-  @property({ type: Function })
-  renderItem;
-
-  /** @type {TKey} */
-  @property({ type: Object })
-  cacheKey;
-
-  @property({ type: Number })
-  delay = 300;
-
-  /** @type {TValue|undefined} */
-  value;
-
-  createRenderRoot() {
-    return this;
-  }
-
-  connectedCallback() {
-    super.connectedCallback();
-    this.loadValue();
-  }
-
-  render() {
-    return html`
-      ${this.value ? this.renderItem(this.value) : ''}
-    `;
-  }
-
-  async loadValue() {
-    const cachedValue = this.cache[this.cacheKey];
-
-    if (cachedValue instanceof Promise) {
-      // computation in progress, do nothing
-    }
-    else if (cachedValue) {
-      // already cached, use it
-      // (Technically this is a type error, since we're using Promise as a
-      // sentinel value, but it works in practice since we never actually
-      // store promises in the cache.)
-      this.value = /** @type {TValue} */ (cachedValue);
-      this.requestUpdate();
-    } else {
-      // not cached, start computation and cache the promise
-      this.cache[this.cacheKey] = sleep(this.delay).then(() => {
-        if (!this.isConnected) {
-          // No longer want the value, delete the promise in the cache
-          delete this.cache[this.cacheKey];
-        } else {
-          this.cache[this.cacheKey] = this.value = this.createValue();
-          this.requestUpdate();
-        }
-      });
-    }
   }
 }

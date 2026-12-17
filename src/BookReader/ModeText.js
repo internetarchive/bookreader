@@ -71,15 +71,5 @@ export class ModeText extends ModeAbstract {
    */
   zoom(direction) {
     throw new Error('Not implemented');
-    switch (direction) {
-    case 'in':
-      this.modeTextLit.zoomIn();
-      break;
-    case 'out':
-      this.modeTextLit.zoomOut();
-      break;
-    default:
-      console.error(`Unsupported direction: ${direction}`);
-    }
   }
 }
