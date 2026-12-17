@@ -353,7 +353,7 @@ export class SearchPlugin extends BookReaderPlugin {
 
     // Scroll/flash in the ui
     const $boxes = await poll(() => $(`rect.match-index-${match.matchIndex}`), { until: result => result.length > 0 });
-    if ($boxes.length) {
+    if ($boxes?.length) {
       $boxes.css('animation', 'none');
       this.br.scrollIntoView($boxes[0], {
         block: 'center',
