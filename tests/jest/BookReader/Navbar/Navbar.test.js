@@ -180,3 +180,46 @@ describe('Navbar controls overrides', () => {
     expect(navbar.$root.find('.onepg').length).toBe(0);
   });
 });
+
+describe('Page navigation labels', () => {
+  function expectLabels(left, right) {
+    for (const [button, label] of [['.book_left', left], ['.book_right', right]]) {
+      const controls = navbar.$root.find(button).get();
+      expect(controls).toHaveLength(2);
+      for (const control of controls) {
+        expect(control.title).toBe(label);
+        expect(control.querySelector('.BRtooltip').textContent).toBe(label);
+      }
+    }
+  }
+
+  test.each([
+    ['lr', 'Previous page', 'Next page'],
+    ['rl', 'Next page', 'Previous page'],
+  ])('labels follow the active view and %s reading order', (pageProgression, left, right) => {
+    br = new BookReader(BookReader.extendOptions(br.options, { pageProgression, defaults: 'mode/1up' }));
+    br.init();
+    navbar = br._components.navbar;
+
+    expectLabels(left, right);
+    br.switchMode('2up');
+    expectLabels('Flip left', 'Flip right');
+    br.switchMode('thumb');
+    expectLabels(left, right);
+    br.switchMode('1up');
+    expectLabels(left, right);
+  });
+
+  test('preserves custom navigation labels', () => {
+    br = new BookReader(BookReader.extendOptions(br.options, {
+      defaults: 'mode/1up',
+      controls: { bookLeft: { label: 'Back one page' }, bookRight: { label: 'Forward one page' } },
+    }));
+    br.init();
+    navbar = br._components.navbar;
+
+    expectLabels('Back one page', 'Forward one page');
+    br.switchMode('2up');
+    expectLabels('Back one page', 'Forward one page');
+  });
+});
