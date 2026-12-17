@@ -575,7 +575,8 @@ BookReader.prototype.initParams = function() {
         const searchParams = new URLSearchParams(this.readQueryString());
         const searchTerm = searchParams.get('q');
         if (searchTerm) {
-          sp.options.initialSearchTerm = utils.decodeURIComponentPlus(searchTerm);
+          // URLSearchParams has already decoded the term
+          sp.options.initialSearchTerm = searchTerm;
         }
       }
     }

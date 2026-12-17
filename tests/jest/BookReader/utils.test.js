@@ -36,6 +36,7 @@ test('escapeHTML function which replaces the string', () => {
 test('Decodes a URI component and converts + to emptyStr', () => {
   expect(decodeURIComponentPlus("https%3A%2F%2Farchive.org%2Fskr+")).toEqual("https://archive.org/skr ");
   expect(decodeURIComponentPlus("%3Fx%3D+test")).toEqual("?x= test");
+  expect(decodeURIComponentPlus("C%2B%2B+code")).toEqual("C++ code");
 });
 
 test('Encodes a URI component and converts emptyStr to +', () => {
