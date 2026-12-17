@@ -62,6 +62,27 @@ beforeEach(() => {
 
 afterEach(() => sinon.restore());
 
+describe('Navbar fullscreen control in embed mode', () => {
+  test.each([
+    ['https://archive.org/details/BookReader', true],
+    [null, false],
+  ])('opens the configured book URL when available (%s)', (bookUrl, opensTab) => {
+    const open = sinon.stub(window, 'open');
+    br = new BookReader(BookReader.extendOptions(br.options, { ui: 'embed', bookUrl }));
+    br.init();
+
+    const $fullscreen = br._components.navbar.$root.find('.BRicon.full');
+    expect($fullscreen.length).toBeGreaterThan(0);
+    $fullscreen.first().trigger('click');
+
+    if (opensTab) {
+      expect(open.firstCall.args).toEqual([bookUrl, '_blank', 'noopener']);
+    } else {
+      expect(open.called).toBe(false);
+    }
+  });
+});
+
 describe('Navbar slider', () => {
   test('while sliding, visible page number updates, but does not flip', () => {
     const $slider = navbar.$root.find('.BRpager');
