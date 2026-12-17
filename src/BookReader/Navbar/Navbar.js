@@ -95,7 +95,8 @@ export class Navbar {
       title: 'Text view',
     },
     ].filter((mode) => (
-      !viewModeOptions.excludedModes.includes(mode.mode)
+      !viewModeOptions.excludedModes.includes(mode.mode) &&
+      (mode.mode !== br.constModeText || br.plugins.experiments?.isEnabled('textMode'))
     ));
     const viewModeOrder = viewModes.map((m) => m.mode);
 
