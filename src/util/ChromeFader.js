@@ -144,11 +144,10 @@ export class ChromeFader {
       const pev = /** @type {PointerEvent} */ (ev);
       if (pev.pointerType === 'touch') return;
 
-      const distFromBottom = window.innerHeight - pev.clientY;
-      const distFromLeft = pev.clientX;
+      // Approaching an edge with chrome (toolbar, sidebar, header) progressively reveals it
       const edgeProgress = Math.max(
-        distFromBottom <= 150 ? Math.min(1, (150 - distFromBottom) / 70) : 0,
-        distFromLeft <= 150 ? Math.min(1, (150 - distFromLeft) / 70) : 0,
+        ...[window.innerHeight - pev.clientY, pev.clientX, pev.clientY]
+          .map(dist => dist <= 150 ? Math.min(1, (150 - dist) / 70) : 0),
       );
       if (edgeProgress > 0) {
         document.body.style.setProperty('--br-fade-progress', String(edgeProgress));
