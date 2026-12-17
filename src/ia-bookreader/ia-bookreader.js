@@ -108,6 +108,7 @@ export class IaBookReader extends LitElement {
       'volumes',
       'chapters',
       'search',
+      'textDisplay',
       'translate',
       'bookmarks',
       'downloads',

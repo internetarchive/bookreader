@@ -70,6 +70,6 @@ export class ModeText extends ModeAbstract {
    * @param {'in' | 'out'} direction
    */
   zoom(direction) {
-    throw new Error('Not implemented');
+    this.br.plugins.textMode?.zoom(direction);
   }
 }

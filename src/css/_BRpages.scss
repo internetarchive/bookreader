@@ -38,26 +38,65 @@
   }
 }
 
-#BookReader.BRmodeText .BRcontainer {
-  background: #E6DFC7;
-  background: linear-gradient(
-    to right,
-    #BBAB8A,
-    #E6DFC7 calc(calc(100% - 750px) / 2),
-    #E6DFC7 calc(750px + calc(100% - 750px) / 2),
-    #BBAB8A
-  );
+// Text mode display settings are set by plugin.text_mode.js as data
+// attributes/variables on #BookReader; these defaults are the sepia theme.
+#BookReader.BRmodeText {
+  --br-text-page-bg: #E6DFC7;
+  --br-text-edge-bg: #BBAB8A;
+  --br-text-color: #39313d;
+  --br-text-shadow: 0.5px 1px 0.5px #b2a7b8;
+  --br-text-divider: rgba(65, 30, 4, 0.4);
+  --br-conf-color: #d40000;
+  // The lighter page area behind the text column
+  --br-text-page-width: calc(var(--br-text-column-width, 810px) - 60px);
+
+  &[data-br-text-theme="light"] {
+    --br-text-page-bg: #FDFDFB;
+    --br-text-edge-bg: #D8D8D2;
+    --br-text-color: #1d1d1d;
+    --br-text-shadow: none;
+    --br-text-divider: rgba(0, 0, 0, 0.2);
+  }
+
+  &[data-br-text-theme="dark"] {
+    --br-text-page-bg: #1E1E1E;
+    --br-text-edge-bg: #0E0E0E;
+    --br-text-color: #DDD8D0;
+    --br-text-shadow: none;
+    --br-text-divider: rgba(255, 255, 255, 0.2);
+    --br-conf-color: #ff6b6b;
+  }
+
+  .BRcontainer {
+    background: var(--br-text-page-bg);
+    background: linear-gradient(
+      to right,
+      var(--br-text-edge-bg),
+      var(--br-text-page-bg) calc(calc(100% - var(--br-text-page-width)) / 2),
+      var(--br-text-page-bg) calc(var(--br-text-page-width) + calc(100% - var(--br-text-page-width)) / 2),
+      var(--br-text-edge-bg)
+    );
+  }
 }
 
 .br-mode-text__root {
-  // Useful for debugging
-  // .BRwordElement {
-  //   background: rgba(255, 0, 0, calc(calc(100% - var(--br-conf)) / 3));
-  // }
+  // Words redden in proportion to how far their OCR confidence falls below
+  // the threshold. Confidence scales vary between OCR engines/items, so both
+  // knobs are variables.
+  --br-conf-threshold: 25%;
+  --br-conf-steepness: 5;
+
+  [data-br-text-highlight-confidence] & .BRwordElement {
+    color: color-mix(
+      in srgb,
+      var(--br-conf-color) clamp(0%, calc((var(--br-conf-threshold) - var(--br-conf, 100%)) * var(--br-conf-steepness)), 100%),
+      currentColor
+    );
+  }
 
   .BRpagecontainer {
     margin-top: 0px !important;
-    border-top: 1px dashed rgba(65, 30, 4, 0.4);
+    border-top: 1px dashed var(--br-text-divider);
     min-height: 50px;
     background: transparent;
     position: static !important;
@@ -71,12 +110,12 @@
   .BRPageLayer.BRtextLayer {
     position: static;
     transform: unset;
-    max-width: 810px;
+    max-width: var(--br-text-column-width, 810px);
     margin: 0 auto;
 
-    color: #39313d;
-    text-shadow: 0.5px 1px 0.5px #b2a7b8;
-    padding: 0 35px;
+    color: var(--br-text-color);
+    text-shadow: var(--br-text-shadow);
+    padding: 0 var(--br-text-column-padding, 35px);
     box-sizing: border-box;
 
     .BRparagraphElement {
@@ -86,10 +125,10 @@
       width: unset !important;
       height: unset !important;
 
-      font-size: 18px !important;
-      line-height: 1.3em !important;
-      font-family: Georgia, 'Times New Roman', Times, serif;
-      text-align: justify;
+      font-size: var(--br-text-font-size, 18px) !important;
+      line-height: var(--br-text-line-height, 1.3) !important;
+      font-family: var(--br-text-font-family, Georgia, 'Times New Roman', Times, serif);
+      text-align: var(--br-text-align, justify);
     }
 
     .BRlineElement {
@@ -117,7 +156,7 @@
     .ocr-role-header-footer {
       opacity: 0.5;
       text-align: center;
-      font-size: 16px !important;
+      font-size: calc(var(--br-text-font-size, 18px) * 0.9) !important;
     }
   }
 
