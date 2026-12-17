@@ -18,23 +18,50 @@ body {
     display: none;
 }
 
+/* dvh: fill just the visible area, following mobile browser toolbars as they show/hide */
 body.BRfullscreenActive section.theater {
-    height: 100vh;
+    height: 100dvh;
 }
 ia-bookreader[fullscreen] {
     height: unset;
 }
 
+/* svh: fit even while mobile browser toolbars are expanded, without resizing as they collapse */
 ia-bookreader{
-    --br-height: calc(100vh - 100px);
+    --br-height: calc(100svh - 100px);
     display: block;
     height: var(--br-height);
 }
 
 .BookReader {
-    --br-height: calc(100vh - 100px);
+    --br-height: calc(100svh - 100px);
     --new-height: calc(var(--br-height) - 20px); 
     height: var(--br-height);
     overflow: hidden;
     margin: 0 auto;
+}
+
+/* Fill the space ia-bookreader leaves below its header (e.g. the lending bar) */
+ia-bookreader #IABookReaderWrapper,
+ia-bookreader .BookReader {
+    height: 100%;
+}
+
+/* Lending bar wrapper, as styled on archive.org (BookReader-ia.css) */
+#IABookReaderMessageWrapper {
+    width: 100%;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.428571429;
+    text-align: center;
+}
+.BookReaderMessage {
+    color: white;
+    background: black;
+}
+ia-book-actions {
+    background: black;
+}
+ia-book-actions[bartype="action"] {
+    padding: 10px 0;
 }

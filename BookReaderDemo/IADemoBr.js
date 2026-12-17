@@ -1,5 +1,6 @@
 /* global BookReader, BookReaderJSIAinit */
 import { extraVolOptions, custvolumesManifest } from './ia-multiple-volumes-manifest.js';
+import { LENDING_BAR_STATES, showLendingBar, hideLendingBar } from './IADemoLendingBar.js';
 
 /**
  * This is how Internet Archive loads bookreader
@@ -111,6 +112,28 @@ showLCP.addEventListener('click', async () => {
   iaBr.downloadableTypes = downloadListWithLCP;
   iaBr.updateMenuContents();
   await iaBr.updateComplete;
+});
+
+// Lending bar controls; remembered for the tab's session so they survive reloads
+const lendingBarState = document.querySelector('#lending-bar-state');
+const showLendingBarCheckbox = document.querySelector('#show-lending-bar');
+for (const name of Object.keys(LENDING_BAR_STATES)) {
+  lendingBarState.add(new Option(name));
+}
+lendingBarState.value = sessionStorage.getItem('demoLendingBarState') ?? lendingBarState.value;
+if (!lendingBarState.value) lendingBarState.selectedIndex = 0;
+showLendingBarCheckbox.checked = sessionStorage.getItem('demoShowLendingBar') === 'true';
+
+const updateLendingBar = () => {
+  sessionStorage.setItem('demoLendingBarState', lendingBarState.value);
+  sessionStorage.setItem('demoShowLendingBar', String(showLendingBarCheckbox.checked));
+  if (showLendingBarCheckbox.checked) showLendingBar(lendingBarState.value);
+  else hideLendingBar();
+};
+lendingBarState.addEventListener('change', updateLendingBar);
+showLendingBarCheckbox.addEventListener('change', updateLendingBar);
+window.addEventListener('BookReader:PostInit', () => {
+  if (showLendingBarCheckbox.checked) showLendingBar(lendingBarState.value);
 });
 
 const multiVolume = document.querySelector('#multi-volume');

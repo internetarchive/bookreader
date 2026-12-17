@@ -80,6 +80,21 @@ export default [
 
       ...bookreaderEntries,
       'plugins/translator-worker.js': { import: '@internetarchive/bergamot-translator/worker/translator-worker.js' },
+
+      // Demo-only: the archive.org lending bar, sharing BookReader's lit and <modal-manager>
+      'demo/ia-book-actions.js': { import: '@internetarchive/ia-book-actions', dependOn: 'ia-bookreader.js' },
+    },
+
+    module: {
+      rules: [
+        ...shared.module.rules,
+        {
+          // When ia-book-actions is linked to a local checkout, its imports would otherwise
+          // resolve from that checkout's node_modules, duplicating lit and <modal-manager>.
+          test: /[/\\]i(a|aux)-book-actions[/\\]/,
+          resolve: { modules: [path.resolve(__dirname, 'node_modules'), 'node_modules'] },
+        },
+      ],
     },
 
     externals: {
