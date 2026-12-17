@@ -7,7 +7,7 @@ import { sleep } from '../BookReader/utils.js';
 // @ts-ignore
 const BookReader = /** @type {typeof import('@/src/BookReader.js').default} */(window.BookReader);
 
-/** @typedef {'copyLinkToHighlight' | 'annotateHighlight' | 'translate' | 'hypothesis'} ExperimentName */
+/** @typedef {'copyLinkToHighlight' | 'annotateHighlight' | 'translate' | 'hypothesis' | 'textMode'} ExperimentName */
 
 class ExperimentModel {
   /** @type {ExperimentName} */
@@ -56,7 +56,7 @@ export class ExperimentsPlugin extends BookReaderPlugin {
     localStorageKey: 'BrExperiments',
 
     /** @type {ExperimentName[]} Experiments shown in the experiments panel */
-    availableExperiments: ['translate', 'copyLinkToHighlight', 'annotateHighlight'],
+    availableExperiments: ['translate', 'copyLinkToHighlight', 'annotateHighlight', 'textMode'],
 
     /** @type {ExperimentName[]} Experiments enabled by default */
     autoEnabledExperiments: [],
@@ -120,6 +120,30 @@ export class ExperimentsPlugin extends BookReaderPlugin {
         });
       }
     }(),
+
+    new class extends ExperimentModel {
+      name = 'textMode';
+      title = 'Text Mode';
+      description = "View books in a continuous text format.";
+      learnMore = null;
+      icon = 'icons/text.svg';
+      enabled = false;
+      async enable({ manual = false}) {
+        if (manual) {
+          sleep(0).then(() => {
+            window.location.reload();
+          });
+        }
+      }
+      async disable() {
+        // need to reload to remove translate plugin script
+        // Sleep so that the event loop can finish processing before the reload
+        sleep(0).then(() => {
+          window.location.reload();
+        });
+      }
+    }(),
+
     new class extends ExperimentModel {
       name = 'hypothesis';
       title = 'Hypothes.is';
@@ -205,6 +229,13 @@ export class ExperimentsPlugin extends BookReaderPlugin {
    * @param {ExperimentName} experimentName
    */
   isEnabled(experimentName) {
+    if (!this.initialized) {
+      // Plugins init after the navbar renders, so fall back to the saved state
+      const savedStates = JSON.parse(localStorage.getItem(this.options.localStorageKey) || '{}');
+      if (savedStates[experimentName] !== undefined) {
+        return savedStates[experimentName];
+      }
+    }
     const experiment = this.allExperiments.find(exp => exp.name === experimentName);
     return experiment?.enabled;
   }

@@ -73,6 +73,7 @@
     {
       "groupName": "runtime deps",
       "matchPackageNames": [
+        "@lit-labs/virtualizer",
         "@webcomponents/webcomponentsjs",
         "interactjs",
         "iso-language-codes",
