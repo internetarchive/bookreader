@@ -1133,12 +1133,14 @@ BookReader.prototype.zoom = function(direction) {
 };
 
 /**
- * Whether the chrome should currently auto-hide. In 2up on touch-only devices it
- * always shows, since a tap on a page there flips it.
+ * Whether the chrome should currently auto-hide. It always shows in thumbnail mode,
+ * which is for navigating rather than reading, and in 2up on touch-only devices,
+ * since a tap on a page there flips it.
  * @returns {boolean}
  */
 BookReader.prototype.shouldAutoHideChrome = function() {
   if (!this.fader || !this.isFullscreenActive) return false;
+  if (this.mode == this.constModeThumb) return false;
   return !(this.mode == this.constMode2up && window.matchMedia('(any-hover: none)').matches);
 };
 
