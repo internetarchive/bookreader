@@ -109,6 +109,7 @@ export class ChromeFader {
     modeAwake = () => {
       this.log('ScrollFader modeAwake', this._scrollElement);
       this.detach();
+      this._lastScrollTop = this._scrollElement.scrollTop;
       this.keepShowing('modeAwake');
       this._scrollElement.addEventListener('pointerleave', this._handlePointerLeave);
       document.addEventListener('pointerdown', this._handleOutsidePointerDown, { capture: true, passive: true });
