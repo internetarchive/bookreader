@@ -200,14 +200,26 @@ export class SearchPlugin extends BookReaderPlugin {
     };
 
     this.br.trigger('SearchStarted', { term: this.searchTerm, instance: this.br });
-    callSearchResultsCallback(await $.ajax({
-      url: url,
-      cache: true,
-      xhrFields: {
-        withCredentials: this.br.protected,
-      },
-      beforeSend: xhr => { this.searchXHR = xhr; },
-    }));
+    let results;
+    try {
+      results = await $.ajax({
+        url: url,
+        cache: true,
+        xhrFields: {
+          withCredentials: this.br.protected,
+        },
+        beforeSend: xhr => { this.searchXHR = xhr; },
+      });
+    } catch (xhr) {
+      if (xhr?.statusText === 'abort') {
+        return;
+      }
+    }
+
+    if (!results?.error && !Array.isArray(results?.matches)) {
+      results = { error: 'Invalid or unavailable search response', matches: [] };
+    }
+    callSearchResultsCallback(results);
   }
 
   /**
