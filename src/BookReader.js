@@ -855,7 +855,7 @@ BookReader.prototype.resize = function() {
     }
   } else if (this.constModeThumb == this.mode) {
     this._modes.modeThumb.prepare();
-  } else {
+  } else if (this.constMode2up == this.mode) {
     this._modes.mode2Up.resizePageView();
   }
   this.trigger(BookReader.eventNames.resize);
