@@ -125,6 +125,8 @@ BookReader.PLUGINS = {
   resume: null,
   /** @type {typeof import('./plugins/search/plugin.search.js').SearchPlugin | null}*/
   search: null,
+  /** @type {typeof import('./plugins/plugin.text_mode.js').TextModePlugin | null}*/
+  textMode: null,
   /** @type {typeof import('./plugins/plugin.text_selection.js').TextSelectionPlugin | null}*/
   textSelection: null,
   /** @type {typeof import('./plugins/translate/plugin.translate.js').TranslatePlugin | null}*/
