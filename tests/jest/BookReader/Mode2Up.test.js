@@ -94,5 +94,19 @@ describe('Mode2Up', () => {
       expect(resizeViaAutofitSpy.callCount).toEqual(2);
       expect(recenterStub.callCount).toEqual(2);
     });
+    
+    it('keeps a manual zoom on resize', () => {
+      sinon.stub(mode2Up.mode2UpLit.htmlDimensionsCacher, 'updateClientSizes');
+      const resizeViaAutofitSpy = sinon.spy(mode2Up.mode2UpLit, 'resizeViaAutofit');
+      sinon.stub(mode2Up.mode2UpLit, 'recenter');
+
+      mode2Up.zoom('in');
+      const zoomedScale = mode2Up.mode2UpLit.scale;
+      mode2Up.resizePageView();
+
+      expect(mode2Up.mode2UpLit.autoFit).toEqual('none');
+      expect(resizeViaAutofitSpy.called).toBe(false);
+      expect(mode2Up.mode2UpLit.scale).toEqual(zoomedScale);
+    });
   });
 });
