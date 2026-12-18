@@ -8,12 +8,12 @@ import { BookReaderPlugin } from "../BookReaderPlugin.js";
 import { applyVariables } from "../util/strings.js";
 import { promisifyEvent } from "../BookReader/utils.js";
 import { singleScrollIntoView } from "../util/dom.js";
-/** @typedef {import('@/src/BookReader/BookModel.js').PageIndex} PageIndex */
-/** @typedef {import('@/src/BookReader/BookModel.js').PageString} PageString */
-/** @typedef {import('@/src/BookReader/BookModel.js').LeafNum} LeafNum */
+/** @typedef {import('../BookReader/BookModel.js').PageIndex} PageIndex */
+/** @typedef {import('../BookReader/BookModel.js').PageString} PageString */
+/** @typedef {import('../BookReader/BookModel.js').LeafNum} LeafNum */
 
 // @ts-ignore
-const BookReader = /** @type {typeof import('@/src/BookReader.js').default} */(window.BookReader);
+const BookReader = /** @type {typeof import('../BookReader.js').default} */(window.BookReader);
 
 /**
  * Plugin for chapter markers in BookReader. Fetches from openlibrary.org
@@ -25,7 +25,7 @@ export class ChaptersPlugin extends BookReaderPlugin {
 
     /**
      * The Open Library host to fetch/query Open Library.
-     * @type {import('@/src/util/strings.js').StringWithVars}
+     * @type {import('../util/strings.js').StringWithVars}
      */
     openLibraryHost: 'https://openlibrary.org',
 
@@ -33,7 +33,7 @@ export class ChaptersPlugin extends BookReaderPlugin {
      * The Open Library edition to fetch the table of contents from.
      * E.g. 'OL12345M'
      *
-     * @type {import('@/src/util/strings.js').StringWithVars}
+     * @type {import('../util/strings.js').StringWithVars}
      */
     openLibraryId: '',
 
@@ -42,21 +42,21 @@ export class ChaptersPlugin extends BookReaderPlugin {
      * of contents from.
      * E.g. 'goody'
      *
-     * @type {import('@/src/util/strings.js').StringWithVars}
+     * @type {import('../util/strings.js').StringWithVars}
      */
     internetArchiveId: '',
 
     /**
      * @deprecated
      * Old name for openLibraryHost
-     * @type {import('@/src/util/strings.js').StringWithVars}
+     * @type {import('../util/strings.js').StringWithVars}
      */
     olHost: 'https://openlibrary.org',
 
     /**
      * @deprecated
      * Old name for internetArchiveId
-     * @type {import('@/src/util/strings.js').StringWithVars}
+     * @type {import('../util/strings.js').StringWithVars}
      */
     bookId: '{{bookId}}',
   }

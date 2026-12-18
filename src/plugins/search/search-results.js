@@ -8,7 +8,7 @@ import buttonCSS from '../../css/button-base.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { sharedStyles } from '../../css/sharedStyles.js';
 import { svgToDataUrl } from '../../util/lit.js';
-/** @typedef {import('@/src/plugins/search/plugin.search.js').SearchInsideMatch} SearchInsideMatch */
+/** @typedef {import('./plugin.search.js').SearchInsideMatch} SearchInsideMatch */
 
 const checkmarkIconData = svgToDataUrl(checkmarkIconTemplate);
 const closeIconData = svgToDataUrl(closeIconTemplate);

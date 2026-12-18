@@ -1,5 +1,5 @@
 // @ts-check
-/** @typedef {import('@/src/BookReader.js').default} BookReader */
+/** @typedef {import('../../BookReader.js').default} BookReader */
 
 class SearchView {
   /**
