@@ -36,8 +36,9 @@ const BASE_LENDING_STATUS = {
 };
 
 /**
- * Lending states that don't start a loan, since an active loan polls
- * archive.org for page access tokens.
+ * Mock lending states. `adminMode` adds `?admin=1` to the URL, which the bar
+ * requires (along with `isAdmin`) to show admin access mode.
+ * @type {Record<string, { userid: string | null, status: object, barType?: string, adminMode?: boolean }>}
  */
 export const LENDING_BAR_STATES = {
   'Available for 1 hour (logged out)': {
@@ -47,6 +48,15 @@ export const LENDING_BAR_STATES = {
   'Available for 1 hour or 14 days': {
     userid: '@demo-user',
     status: { available_to_browse: true, available_to_borrow: true },
+  },
+  'Checked out for 14 days': {
+    userid: '@demo-user',
+    status: { available_lendable_copies: 0, available_browsable_copies: 0, user_has_borrowed: true, daysLeftOnLoan: 14, loanCount: 1 },
+  },
+  'Admin checked out': {
+    userid: '@demo-admin',
+    adminMode: true,
+    status: { isAdmin: true },
   },
   'Borrowed by another patron, waitlist open': {
     userid: '@demo-user',
@@ -72,7 +82,8 @@ export const LENDING_BAR_STATES = {
  * @param {keyof LENDING_BAR_STATES} stateName
  */
 export function showLendingBar(stateName) {
-  const { userid, status, barType = 'action' } = LENDING_BAR_STATES[stateName];
+  const { userid, status, barType = 'action', adminMode = false } = LENDING_BAR_STATES[stateName];
+  setAdminModeParam(adminMode);
   const wrapper = document.querySelector('#IABookReaderMessageWrapper');
   const bar = wrapper.querySelector('ia-book-actions') || document.createElement('ia-book-actions');
   bar.userid = userid;
@@ -85,6 +96,9 @@ export function showLendingBar(stateName) {
   // A mock state isn't a real loan, so it mustn't re-init BookReader the way the
   // archive.org-injected bar's callback does
   bar.lendingBarPostInit = () => {};
+  // Nor poll archive.org for page access tokens, which fails without a real loan
+  // and resets the bar
+  bar.startLoanTokenPoller = () => {};
   wrapper.append(bar);
   wrapper.style.display = '';
 }
@@ -93,4 +107,13 @@ export function hideLendingBar() {
   const wrapper = document.querySelector('#IABookReaderMessageWrapper');
   wrapper.querySelector('ia-book-actions')?.remove();
   wrapper.style.display = 'none';
+  setAdminModeParam(false);
+}
+
+/** @param {boolean} adminMode */
+function setAdminModeParam(adminMode) {
+  const url = new URL(location.href);
+  if (adminMode) url.searchParams.set('admin', '1');
+  else url.searchParams.delete('admin');
+  history.replaceState(history.state, '', url);
 }
