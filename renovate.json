@@ -53,7 +53,6 @@
         "sass",
         "sass-loader",
         "svgo",
-        "typescript",
         "webpack",
         "webpack-cli"
       ]
@@ -66,7 +65,8 @@
         "http-server",
         "hypothesis",
         "live-server",
-        "testcafe-browser-provider-browserstack"
+        "testcafe-browser-provider-browserstack",
+        "typescript"
       ]
     },
     {
