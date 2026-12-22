@@ -83,6 +83,9 @@ var br = new BookReader(options);
 // Let's go!
 br.init();
 
+// When removing the reader from the page, unbind it from the window and document
+// br.destroy();
+
 ```
 ## Architecture Overview
 Starting at v5, BookReader introduces hybrid architecture that merges the core code written in jQuery closer to its evolution as a web component.  As we march toward the future of BookReader as a web component, we are taking an Event Driven approach to connect the two together.
