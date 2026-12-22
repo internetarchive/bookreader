@@ -37,6 +37,13 @@ export class ChromeFader {
      */
     _scrollElement;
 
+    /**
+     * @type {HTMLElement}
+     * Gets the `BRfaded` class and `--br-fade-progress` variable; the chrome's
+     * styles must be able to select it as an ancestor
+     */
+    _stateElement;
+
     /** @type {ReturnType<typeof setTimeout> | null} */
     _hideTimeout = null;
 
@@ -60,10 +67,12 @@ export class ChromeFader {
 
     /**
      * @param {HTMLElement} scrollElement
+     * @param {HTMLElement} [stateElement]
      */
-    constructor(scrollElement) {
+    constructor(scrollElement, stateElement = document.body) {
       this._scrollElement = scrollElement;
-      this.isShowing = !document.body.classList.contains('BRfaded');
+      this._stateElement = stateElement;
+      this.isShowing = !stateElement.classList.contains('BRfaded');
       if (new URLSearchParams(location.search).get('debug') === 'true') {
         this.log = console.log.bind(console);
       }
@@ -92,8 +101,8 @@ export class ChromeFader {
         this._hideTimeout = null;
       }
 
-      $(document.body).removeClass('BRfaded');
-      document.body.style.removeProperty('--br-fade-progress');
+      this._stateElement.classList.remove('BRfaded');
+      this._stateElement.style.removeProperty('--br-fade-progress');
       this.isShowing = true;
     }
 
@@ -191,7 +200,7 @@ export class ChromeFader {
           .map(dist => dist <= 150 ? Math.min(1, (150 - dist) / 70) : 0),
       );
       if (edgeProgress > 0) {
-        document.body.style.setProperty('--br-fade-progress', String(edgeProgress));
+        this._stateElement.style.setProperty('--br-fade-progress', String(edgeProgress));
         if (edgeProgress >= 1) this.keepShowing('pointermove-edge');
         return;
       }
@@ -237,7 +246,7 @@ export class ChromeFader {
         // Scrolled back down through the whole reveal distance -- hide immediately.
         this.hide('scroll');
       } else {
-        document.body.style.setProperty('--br-fade-progress', String(this._scrollFadeProgress));
+        this._stateElement.style.setProperty('--br-fade-progress', String(this._scrollFadeProgress));
         // Left mid-reveal; if nothing else happens, hide on the same timer as a normal hide.
         this._scheduleHide('scroll');
       }
@@ -296,7 +305,7 @@ export class ChromeFader {
     show = (source) => {
       this.log('Show UI ...', source);
       this.isShowing = true;
-      $(document.body).removeClass('BRfaded');
+      this._stateElement.classList.remove('BRfaded');
     };
 
     /**
@@ -313,7 +322,7 @@ export class ChromeFader {
         clearTimeout(this._hideTimeout);
         this._hideTimeout = null;
       }
-      document.body.style.setProperty('--br-fade-progress', '0');
-      $(document.body).addClass('BRfaded');
+      this._stateElement.style.setProperty('--br-fade-progress', '0');
+      this._stateElement.classList.add('BRfaded');
     };
 }
