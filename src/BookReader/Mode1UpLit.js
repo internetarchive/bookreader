@@ -30,15 +30,15 @@ export class Mode1UpLit extends LitElement {
 
   /** @type {BookModel} */
   @property({ type: Object })
-  book;
+  accessor book;
 
   /** @type {PageModel[]} */
   @property({ type: Array })
-  pages = [];
+  accessor pages = [];
 
   /** @type {Record<PageIndex, number>} in world coordinates (inches) */
   @property({ type: Object })
-  pageTops = {};
+  accessor pageTops = {};
 
   /************** SCALE-RELATED PROPERTIES **************/
 
@@ -46,13 +46,13 @@ export class Mode1UpLit extends LitElement {
   coordSpace = new ModeCoordinateSpace(this);
 
   @property({ type: Number })
-  scale = 1;
+  accessor scale = 1;
 
   /************** VIRTUAL-SCROLLING PROPERTIES **************/
 
   /** in world coordinates (inches) */
   @property({ type: Object })
-  visibleRegion = {
+  accessor visibleRegion = {
     top: 0,
     left: 0,
     width: 100,
@@ -61,11 +61,11 @@ export class Mode1UpLit extends LitElement {
 
   /** @type {PageModel[]} */
   @property({ type: Array, hasChanged: arrChanged })
-  visiblePages = [];
+  accessor visiblePages;
 
   /** @type {PageModel[]} */
   @property({ type: Array })
-  renderedPages = [];
+  accessor renderedPages = [];
 
   /** @type {Record<PageIndex, PageContainer>} position in inches */
   pageContainerCache = {};
@@ -79,7 +79,7 @@ export class Mode1UpLit extends LitElement {
 
   /** @type {HTMLElement} */
   @query('.br-mode-1up__world')
-  $world;
+  accessor $world;
 
   worldDimensions = { width: 100, height: 100 };
 
@@ -96,7 +96,7 @@ export class Mode1UpLit extends LitElement {
 
   /** @type {HTMLElement} */
   @query('.br-mode-1up__visible-world')
-  $visibleWorld;
+  accessor $visibleWorld;
 
   /************** DOM-RELATED PROPERTIES **************/
 
@@ -156,6 +156,9 @@ export class Mode1UpLit extends LitElement {
   constructor(book, br) {
     super();
     this.book = book;
+    // Set here rather than as the field's initial value, which lit counts as a
+    // change without consulting hasChanged
+    this.visiblePages = [];
 
     /** @type {BookReader} */
     this.br = br;

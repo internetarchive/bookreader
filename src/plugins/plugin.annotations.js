@@ -178,24 +178,24 @@ export class BRAnnotationPopover extends LitElement {
   HIGHLIGHT_GREEN = "#00ff00"
 
   @property({type: String})
-  lastHighlightColorUsed = this.HIGHLIGHT_YELLOW;
+  accessor lastHighlightColorUsed = this.HIGHLIGHT_YELLOW;
 
   /** @type {HTMLElement[]} */
   currentAnnotationNodes;
 
   /** @type {HTMLElement | null} Element the popover anchors to; the br-menu-option that was clicked */
   @property({attribute: false})
-  anchorEl = null;
+  accessor anchorEl = null;
 
   @property({type: Boolean})
-  open = false;
+  accessor open = false;
 
   positionObj = {};
 
   storageService = new AnnotationStorageService({storageMethod: window.localStorage});
 
   @property({type: Boolean})
-  showColorOptions = false;
+  accessor showColorOptions = false;
 
 
   /**

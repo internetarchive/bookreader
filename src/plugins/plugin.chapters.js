@@ -264,11 +264,11 @@ BookReader?.registerPlugin('chapters', ChaptersPlugin);
 export class BRChaptersPanel extends LitElement {
   /** @type {TocEntry[]} */
   @property({ type: Array })
-  contents = [];
+  accessor contents = [];
 
   /** @type {TocEntry?} */
   @property({ type: Object })
-  currentChapter = {};
+  accessor currentChapter = {};
 
   /** @type {(pageIndex: PageIndex) => void} */
   jumpToPage = () => {};

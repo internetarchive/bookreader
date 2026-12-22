@@ -29,7 +29,7 @@ export class Mode2UpLit extends LitElement {
 
   /** @type {BookModel} */
   @property({ type: Object })
-  book;
+  accessor book;
 
   /************** SCALE-RELATED PROPERTIES **************/
 
@@ -37,24 +37,24 @@ export class Mode2UpLit extends LitElement {
   coordSpace = new ModeCoordinateSpace(this);
 
   @property({ type: Number })
-  scale = 1;
+  accessor scale = 1;
 
   initialScale = 1;
 
   /** @type {import('./options').AutoFitValues} */
   @property({ type: String })
-  autoFit = 'auto';
+  accessor autoFit = 'auto';
 
   /************** VIRTUAL-FLIPPING PROPERTIES **************/
 
   /** ms for flip animation */
   flipSpeed = 400;
 
-  @query('.br-mode-2up__leafs--flipping') $flippingEdges;
+  @query('.br-mode-2up__leafs--flipping') accessor $flippingEdges;
 
   /** @type {PageModel[]} */
   @property({ type: Array, hasChanged: arrChanged })
-  visiblePages = [];
+  accessor visiblePages;
 
   /** @type {PageModel | null} */
   get pageLeft() {
@@ -68,7 +68,7 @@ export class Mode2UpLit extends LitElement {
 
   /** @type {PageModel[]} */
   @property({ type: Array })
-  renderedPages = [];
+  accessor renderedPages = [];
 
   /** @type {Record<PageIndex, PageContainer>} position in inches */
   pageContainerCache = {};
@@ -89,7 +89,7 @@ export class Mode2UpLit extends LitElement {
 
   /** @type {HTMLElement} */
   @query('.br-mode-2up__book')
-  $book;
+  accessor $book;
 
   get positions() {
     return this.computePositions(this.pageLeft, this.pageRight);
@@ -221,6 +221,9 @@ export class Mode2UpLit extends LitElement {
   constructor(book, br) {
     super();
     this.book = book;
+    // Set here rather than as the field's initial value, which lit counts as a
+    // change without consulting hasChanged
+    this.visiblePages = [];
 
     /** @type {BookReader} */
     this.br = br;
@@ -688,21 +691,21 @@ export class Mode2UpLit extends LitElement {
 
 @customElement('br-leaf-edges')
 export class LeafEdges extends LitElement {
-  @property({ type: Number }) leftIndex = 0;
-  @property({ type: Number }) rightIndex = 0;
+  @property({ type: Number }) accessor leftIndex = 0;
+  @property({ type: Number }) accessor rightIndex = 0;
   /** @type {'left' | 'right'} */
-  @property({ type: String }) side = 'left';
+  @property({ type: String }) accessor side = 'left';
 
   /** @type {BookModel} */
   @property({attribute: false})
-  book = null;
+  accessor book = null;
 
   /** @type {(index: PageIndex) => void} */
   @property({attribute: false, type: Function})
-  pageClickHandler = null;
+  accessor pageClickHandler = null;
 
-  @query('.br-leaf-edges__bar') $hoverBar;
-  @query('.br-leaf-edges__label') $hoverLabel;
+  @query('.br-leaf-edges__bar') accessor $hoverBar;
+  @query('.br-leaf-edges__label') accessor $hoverLabel;
 
   get pageWidthPercent() {
     return 100 * 1 / (this.rightIndex - this.leftIndex + 1);

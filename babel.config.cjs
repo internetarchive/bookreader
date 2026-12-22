@@ -11,10 +11,7 @@ module.exports = {
     ],
   ],
   plugins: [
-    ["@babel/plugin-proposal-decorators", {
-      version: "2018-09",
-      decoratorsBeforeExport: true,
-    }],
-    ["@babel/plugin-proposal-class-properties"],
+    // Standard decorators, which lit 3 supports; decorated fields need `accessor`
+    ["@babel/plugin-proposal-decorators", { version: "2023-11" }],
   ],
 };

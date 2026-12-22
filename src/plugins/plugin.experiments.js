@@ -279,7 +279,7 @@ BookReader?.registerPlugin('experiments', ExperimentsPlugin);
 export class BrExperimentsPanel extends LitElement {
 
   /** @type {ExperimentModel[]} */
-  @property({ type: Array }) experiments = [];
+  @property({ type: Array }) accessor experiments = [];
 
   render() {
     return html`
@@ -320,19 +320,19 @@ export class BrExperimentsPanel extends LitElement {
 
 @customElement('br-experiment-toggle')
 export class BrExperimentToggle extends LitElement {
-  @property({ type: String }) icon = '';
-  @property({ type: String }) title = '';
-  @property({ type: String }) description = '';
-  @property({ type: Boolean }) enabled = false;
-  @property({ type: Boolean }) loading = false;
-  @property({ type: String }) learnMore = '';
-  @property({ type: String }) error = '';
+  @property({ type: String }) accessor icon = '';
+  @property({ type: String }) accessor title = '';
+  @property({ type: String }) accessor description = '';
+  @property({ type: Boolean }) accessor enabled = false;
+  @property({ type: Boolean }) accessor loading = false;
+  @property({ type: String }) accessor learnMore = '';
+  @property({ type: String }) accessor error = '';
 
   /**
    * We want to disable the button immediately if loading, but only display
    * the loading indicator after 200ms.
    */
-  @state() _longLoading = false;
+  @state() accessor _longLoading = false;
 
   /** @override */
   update(changedProperties) {
