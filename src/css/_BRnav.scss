@@ -117,7 +117,7 @@ ia-bookreader::part(minimized-menu) {
 // While the chrome auto-hides, ia-bookreader's header (eg the archive.org lending bar)
 // overlays the book so it can fade with the rest of the chrome. Out of flow, it no
 // longer takes height from the book.
-.BRautoHidingChrome ia-bookreader > [slot="header"] {
+ia-bookreader.BRautoHidingChrome > [slot="header"] {
   position: absolute;
   top: 0;
   left: 0;
@@ -142,14 +142,14 @@ ia-bookreader::part(minimized-menu) {
 
 @media (prefers-reduced-motion: reduce) {
   .BRfooter,
-  .BRautoHidingChrome ia-bookreader > [slot="header"],
+  ia-bookreader.BRautoHidingChrome > [slot="header"],
   ia-bookreader::part(minimized-menu) {
     transition: opacity 0.15s ease-out;
   }
 }
 
 .BRfaded {
-  .BRnav:not(:has(:focus-visible)), ia-bookreader::part(minimized-menu) {
+  .BRnav:not(:has(:focus-visible)) {
     opacity: var(--br-fade-progress, 0);
     pointer-events: none;
   }
@@ -157,12 +157,16 @@ ia-bookreader::part(minimized-menu) {
   .BRfooter:not(:has(:focus-visible)) {
     translate: 0 calc((1 - var(--br-fade-progress, 0)) * 100%);
   }
+}
 
-  ia-bookreader::part(minimized-menu) {
+ia-bookreader.BRfaded {
+  &::part(minimized-menu) {
+    opacity: var(--br-fade-progress, 0);
+    pointer-events: none;
     translate: 0 calc((1 - var(--br-fade-progress, 0)) * -30px);
   }
 
-  ia-bookreader > [slot="header"]:not(:has(:focus-visible)) {
+  > [slot="header"]:not(:has(:focus-visible)) {
     opacity: var(--br-fade-progress, 0);
     pointer-events: none;
     translate: 0 calc((1 - var(--br-fade-progress, 0)) * -100%);

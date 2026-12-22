@@ -782,7 +782,7 @@ BookReader.prototype.init = function() {
 
   // init() can run again on the same instance (eg archive.org re-inits after a loan renewal)
   this.fader?.detach();
-  this.fader = new ChromeFader(this.activeMode.scrollContainer);
+  this.fader = new ChromeFader(this.activeMode.scrollContainer, this.shell);
   this.fader.clickableContentSelector = '.BRpageFlipping, br-leaf-edges';
   this.fader.ignorePointerLeaveOnSelector = 'br-select-menu';
   this.updateChromeAutoHiding();
@@ -871,6 +871,13 @@ BookReader.prototype.initShell = function (shell) {
   this.shell = shell;
   // Only the shell sees interactions with both its UI and BookReader's own.
   this._setupUserActionListeners(shell);
+  // The chrome's state classes go on the shell, so they're in the same tree as
+  // BookReader's styles even when it's inside a shadow root
+  if (this.fader) {
+    this.fader.stateElement.classList.remove('BRautoHidingChrome');
+    this.fader.changeStateElement(shell);
+    this.updateChromeAutoHiding();
+  }
 };
 
 /** Minimum gap between userAction signals, in ms. */
@@ -1149,14 +1156,15 @@ BookReader.prototype.shouldAutoHideChrome = function() {
 
 /**
  * Attaches or detaches the chrome fader to match `shouldAutoHideChrome()`. While
- * auto-hiding, the body gets `BRautoHidingChrome`, so the header can overlay the book.
+ * auto-hiding, the fader's state element gets `BRautoHidingChrome`, so the header
+ * can overlay the book.
  * @private
  */
 BookReader.prototype.updateChromeAutoHiding = function() {
   const autoHide = this.shouldAutoHideChrome();
   if (autoHide) this.fader.attach();
   else this.fader?.detach();
-  $(document.body).toggleClass('BRautoHidingChrome', autoHide);
+  this.fader?.stateElement.classList.toggle('BRautoHidingChrome', autoHide);
 };
 
 /**
