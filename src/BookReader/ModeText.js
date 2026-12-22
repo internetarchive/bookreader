@@ -53,6 +53,11 @@ export class ModeText extends ModeAbstract {
         this.everShown = true;
         this.modeTextLit.requestUpdate();
         await this.modeTextLit.updateComplete;
+        // The fader was handed the host element, since the virtualizer didn't exist yet
+        if (this.br.activeMode === this && this.br.fader) {
+          this.br.fader.changeScrollElement(this.scrollContainer);
+          this.br.updateChromeAutoHiding();
+        }
       }
       this.modeTextLit.jumpToIndex(startLeaf);
       console.log('Jumping to index', startLeaf);
