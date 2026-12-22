@@ -327,6 +327,17 @@ describe('keyboard focus', () => {
     expect(isFaded()).toBe(false);
   });
 
+  test('clicking the book after focusing the chrome returns to auto-hiding', () => {
+    const button = document.body.appendChild(document.createElement('button'));
+    attachAndHide();
+    jest.spyOn(button, 'matches').mockReturnValue(true);
+    button.dispatchEvent(new FocusEvent('focusin', { bubbles: true, composed: true }));
+    expect(isFaded()).toBe(false);
+    click(scrollEl);
+    jest.advanceTimersByTime(2000);
+    expect(isFaded()).toBe(true);
+  });
+
   test('focus not from the keyboard is ignored', () => {
     const button = document.body.appendChild(document.createElement('button'));
     attachAndHide();

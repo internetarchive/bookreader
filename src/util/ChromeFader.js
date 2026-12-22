@@ -84,6 +84,7 @@ export class ChromeFader {
       this._scrollElement.removeEventListener('scroll', this._handleScroll);
       this._scrollElement.removeEventListener('click', this._handleClick);
       this._scrollElement.removeEventListener('pointerenter', this.modeAwake);
+      this._scrollElement.removeEventListener('pointerdown', this.modeAwake);
 
       if (this._hideTimeout) {
         clearTimeout(this._hideTimeout);
@@ -128,6 +129,8 @@ export class ChromeFader {
       this.detach();
       this.show('modeInactive');
       this._scrollElement.addEventListener('pointerenter', this.modeAwake, { once: true });
+      // Eg after focus moved into the chrome while the pointer stayed over the book
+      this._scrollElement.addEventListener('pointerdown', this.modeAwake, { once: true });
       document.addEventListener('keyup', this._handleChromeKeyUp, { capture: true });
     }
 

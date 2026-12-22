@@ -108,6 +108,12 @@ ia-bookreader::part(minimized-menu) {
   transition: opacity 0.15s ease-out, translate 0.15s ease-out;
 }
 
+// The faded chrome is translated out of view; unlike hidden, clip stops the browser
+// scrolling the book to reveal it when it takes keyboard focus
+.BRautoHidingChrome .BookReader {
+  overflow: clip;
+}
+
 // While the chrome auto-hides, ia-bookreader's header (eg the archive.org lending bar)
 // overlays the book so it can fade with the rest of the chrome. Out of flow, it no
 // longer takes height from the book.
