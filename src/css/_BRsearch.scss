@@ -196,8 +196,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    color: $white;
-    background-color: $brColorDarkGreyBg;
+    @include brDarkControls;
     padding: 5px 0;
     button.toggle-sidebar {
       width: unset;
