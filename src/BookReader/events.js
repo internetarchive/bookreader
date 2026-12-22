@@ -18,4 +18,6 @@ export const EVENTS = {
   '2PageViewSelected': '2PageViewSelected',
   /* currently 3 represents thumbnail view */
   '3PageViewSelected': '3PageViewSelected',
+  /* text view */
+  '4PageViewSelected': '4PageViewSelected',
 };
