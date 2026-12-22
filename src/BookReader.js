@@ -782,7 +782,7 @@ BookReader.prototype.init = function() {
 
   // init() can run again on the same instance (eg archive.org re-inits after a loan renewal)
   this.fader?.detach();
-  this.fader = new ChromeFader(this.activeMode.scrollContainer, this.getChromeStateElement());
+  this.fader = new ChromeFader(this.activeMode.scrollContainer, this.shell);
   this.fader.clickableContentSelector = '.BRpageFlipping, br-leaf-edges';
   this.fader.ignorePointerLeaveOnSelector = 'br-select-menu';
   this.updateChromeAutoHiding();
@@ -871,9 +871,11 @@ BookReader.prototype.initShell = function (shell) {
   this.shell = shell;
   // Only the shell sees interactions with both its UI and BookReader's own.
   this._setupUserActionListeners(shell);
+  // The chrome's state classes go on the shell, so they're in the same tree as
+  // BookReader's styles even when it's inside a shadow root
   if (this.fader) {
     this.fader.stateElement.classList.remove('BRautoHidingChrome');
-    this.fader.changeStateElement(this.getChromeStateElement());
+    this.fader.changeStateElement(shell);
     this.updateChromeAutoHiding();
   }
 };
@@ -1153,20 +1155,8 @@ BookReader.prototype.shouldAutoHideChrome = function() {
 };
 
 /**
- * The element that gets the chrome's auto-hiding state classes: the shell (eg
- * ia-bookreader), or the parent of BookReader's element until there is one. Being in
- * the same tree as BookReader lets its styles select it even when BookReader is
- * inside a shadow root, where `body` is out of reach.
- * @private
- * @returns {HTMLElement}
- */
-BookReader.prototype.getChromeStateElement = function() {
-  return this.shell ?? this.refs.$br?.[0]?.parentElement ?? document.body;
-};
-
-/**
  * Attaches or detaches the chrome fader to match `shouldAutoHideChrome()`. While
- * auto-hiding, the chrome state element gets `BRautoHidingChrome`, so the header
+ * auto-hiding, the fader's state element gets `BRautoHidingChrome`, so the header
  * can overlay the book.
  * @private
  */
