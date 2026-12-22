@@ -169,7 +169,7 @@ BookReader.prototype.setup = function(options) {
   // Store the options used to setup bookreader
   this.options = options;
 
-  /** @type {import('@/src/ia-bookreader/ia-bookreader.js').IaBookReader} */
+  /** @type {import('./ia-bookreader/ia-bookreader.js').IaBookReader} */
   this.shell;
   /** @type {HTMLElement} element the userAction listeners are bound to */
   this._userActionTarget = null;
@@ -865,7 +865,7 @@ BookReader.prototype.resize = function() {
  * Registers the UI wrapping BookReader (e.g. `<ia-bookreader>`), which hosts book
  * UI of its own — side menus, panels — outside BookReader's own element.
  *
- * @param {import('@/src/ia-bookreader/ia-bookreader.js').IaBookReader} shell
+ * @param {import('./ia-bookreader/ia-bookreader.js').IaBookReader} shell
  */
 BookReader.prototype.initShell = function (shell) {
   this.shell = shell;

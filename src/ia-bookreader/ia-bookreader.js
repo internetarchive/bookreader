@@ -20,9 +20,14 @@ import BookmarksProvider from '../plugins/bookmarks/bookmarks-provider.js';
 import SharingProvider from './sharing.js';
 import ViewableFilesProvider from './viewable-files.js';
 import { sortBy } from '../BookReader/utils.js';
-/** @typedef {import('@/src/BookReader.js').default} BookReader */
+import BookReader from '../BookReader.js';
 /** @typedef {import('@internetarchive/modal-manager').ModalManager} ModalManager */
+/** @typedef {import('../BookReader/options.js').BookReaderOptions} BookReaderOptions */
+/** @typedef {import('../BookReader/options.js').PageData} PageData */
+/** @typedef {import('../BookReader/BookModel.js').PageModel} PageModel */
 
+
+export { BookReader };
 
 export class IaBookReader extends LitElement {
   static get properties() {

@@ -1094,7 +1094,7 @@ export class BookReaderTextFragment {
    * URI-decoded (e.g. as returned by `URLSearchParams.get`).
    * Expected format: `pageNumber:prefix-,quote,-suffix`
    * @param {string} str
-   * @param {import('@/src/BookReader/BookModel.js').BookModel} book
+   * @param {import('../BookReader/BookModel.js').BookModel} book
    * @param {number} fallbackPageIndex A fallback page index to use if the text
    * fragment does not specify a page number or page index.
    * @returns {BookReaderTextFragment}

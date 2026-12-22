@@ -1,0 +1,15 @@
+{
+  "extends": "./jsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "src",
+    "outDir": "dist/types",
+    "noEmit": false,
+    "noEmitOnError": false,
+    "skipLibCheck": true
+  },
+  "include": ["src/ia-bookreader/ia-bookreader.js"],
+  "exclude": ["node_modules", "BookReader", "tests"]
+}
