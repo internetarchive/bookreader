@@ -78,6 +78,7 @@ export class ChromeFader {
       this._scrollElement.removeEventListener('pointerleave', this._handlePointerLeave);
       document.removeEventListener('pointerdown', this._handleOutsidePointerDown, { capture: true });
       document.removeEventListener('focusin', this._handleFocusIn);
+      document.removeEventListener('keyup', this._handleChromeKeyUp, { capture: true });
       this._scrollElement.removeEventListener('pointermove', this._handlePointerMove);
       this._scrollElement.removeEventListener('pointerdown', this._handlePointerDown);
       this._scrollElement.removeEventListener('scroll', this._handleScroll);
@@ -115,6 +116,7 @@ export class ChromeFader {
       this._scrollElement.addEventListener('pointerleave', this._handlePointerLeave);
       document.addEventListener('pointerdown', this._handleOutsidePointerDown, { capture: true, passive: true });
       document.addEventListener('focusin', this._handleFocusIn);
+      document.addEventListener('keyup', this._handleChromeKeyUp, { capture: true });
       this._scrollElement.addEventListener('pointermove', this._handlePointerMove, { passive: true });
       this._scrollElement.addEventListener('pointerdown', this._handlePointerDown, { passive: true });
       this._scrollElement.addEventListener('scroll', this._handleScroll, { passive: true });
@@ -126,6 +128,7 @@ export class ChromeFader {
       this.detach();
       this.show('modeInactive');
       this._scrollElement.addEventListener('pointerenter', this.modeAwake, { once: true });
+      document.addEventListener('keyup', this._handleChromeKeyUp, { capture: true });
     }
 
     /** @param {PointerEvent} ev */
@@ -154,6 +157,23 @@ export class ChromeFader {
       if (this._scrollElement.contains(target) || !target.matches?.(':focus-visible')) return;
       this.log('ScrollFader focusin');
       this.modeInactive();
+    }
+
+    /**
+     * Escape while the chrome is showing and has focus moves focus to the book and
+     * hides the chrome. Stopped here so it doesn't also reach BookReader's
+     * Escape-to-exit-fullscreen handler.
+     * @param {KeyboardEvent} ev
+     */
+    _handleChromeKeyUp = (ev) => {
+      if (ev.key !== 'Escape' || ev.defaultPrevented || !this.isShowing) return;
+      const target = /** @type {Element} */ (ev.composedPath()[0]);
+      if (target === document.body || this._scrollElement.contains(target)) return;
+      ev.stopPropagation();
+      if (!this._scrollElement.hasAttribute('tabindex')) this._scrollElement.tabIndex = -1;
+      this._scrollElement.focus({ preventScroll: true });
+      this.modeAwake();
+      this.hide('escape');
     }
 
     /** @param {PointerEvent} ev */

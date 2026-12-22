@@ -301,6 +301,32 @@ describe('keyboard focus', () => {
     expect(isFaded()).toBe(false);
   });
 
+  test('Escape from the chrome moves focus to the book and hides the chrome', () => {
+    const button = document.body.appendChild(document.createElement('button'));
+    attachAndHide();
+    jest.spyOn(button, 'matches').mockReturnValue(true);
+    button.focus();
+    button.dispatchEvent(new FocusEvent('focusin', { bubbles: true, composed: true }));
+    expect(isFaded()).toBe(false);
+    const fullscreenHandler = jest.fn();
+    document.addEventListener('keyup', fullscreenHandler);
+    button.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', bubbles: true, composed: true }));
+    document.removeEventListener('keyup', fullscreenHandler);
+    expect(document.activeElement).toBe(scrollEl);
+    expect(isFaded()).toBe(true);
+    expect(fullscreenHandler).not.toHaveBeenCalled();
+  });
+
+  test('Escape with focus in the book is left alone', () => {
+    fader.attach();
+    const fullscreenHandler = jest.fn();
+    document.addEventListener('keyup', fullscreenHandler);
+    scrollEl.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', bubbles: true, composed: true }));
+    document.removeEventListener('keyup', fullscreenHandler);
+    expect(fullscreenHandler).toHaveBeenCalled();
+    expect(isFaded()).toBe(false);
+  });
+
   test('focus not from the keyboard is ignored', () => {
     const button = document.body.appendChild(document.createElement('button'));
     attachAndHide();
