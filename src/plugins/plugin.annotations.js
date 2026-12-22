@@ -1,6 +1,6 @@
 // @ts-check
 import { html, LitElement } from "lit";
-import { customElement, property } from 'lit/decorators.js';
+import { customElement, property } from '../util/lit-decorators.js';
 import { live } from "lit/directives/live.js";
 import { BookReaderTextFragment, getNodeTextLayer, renderHighlight } from "../util/TextSelectionManager.js";
 import '@internetarchive/icon-share';
@@ -178,7 +178,7 @@ export class BRAnnotationPopover extends LitElement {
   HIGHLIGHT_GREEN = "#00ff00"
 
   @property({type: String})
-  lastHighlightColorUsed = this.HIGHLIGHT_YELLOW;
+  lastHighlightColorUsed = "#ffff00";
 
   /** @type {HTMLElement[]} */
   currentAnnotationNodes;
