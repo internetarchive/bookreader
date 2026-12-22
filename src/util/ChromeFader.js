@@ -43,6 +43,7 @@ export class ChromeFader {
     /** Pixels of scroll needed to go from fully hidden↔shown */
     _scrollShowDistance = 80;
     _lastScrollTop = 0;
+    _lastScrollHeight = 0;
     /** Current scroll-driven reveal progress, from 0 (hidden) to 1 (shown) */
     _scrollFadeProgress = 0;
 
@@ -113,6 +114,7 @@ export class ChromeFader {
       this.log('ScrollFader modeAwake', this._scrollElement);
       this.detach();
       this._lastScrollTop = this._scrollElement.scrollTop;
+      this._lastScrollHeight = this._scrollElement.scrollHeight;
       this.keepShowing('modeAwake');
       this._scrollElement.addEventListener('pointerleave', this._handlePointerLeave);
       document.addEventListener('pointerdown', this._handleOutsidePointerDown, { capture: true, passive: true });
@@ -203,6 +205,13 @@ export class ChromeFader {
       const st = this._scrollElement.scrollTop;
       const delta = this._lastScrollTop - st; // positive: scrolled up, negative: scrolled down
       this._lastScrollTop = st;
+      // Zooming (eg pinching) also moves the scroll position, but isn't the user scrolling.
+      // Only zooming changes the scrollable height.
+      const { scrollHeight } = this._scrollElement;
+      if (scrollHeight !== this._lastScrollHeight) {
+        this._lastScrollHeight = scrollHeight;
+        return;
+      }
 
       if (this.isShowing) {
         if (this._lockedShowing) {
@@ -299,6 +308,7 @@ export class ChromeFader {
       this._scrollFadeProgress = 0;
       this._lockedShowing = false;
       this._lastScrollTop = this._scrollElement.scrollTop;
+      this._lastScrollHeight = this._scrollElement.scrollHeight;
       if (this._hideTimeout) {
         clearTimeout(this._hideTimeout);
         this._hideTimeout = null;

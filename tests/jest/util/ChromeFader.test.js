@@ -60,6 +60,7 @@ beforeEach(() => {
   // jsdom does no layout, so scrollTop wouldn't otherwise stick
   let scrollTop = 0;
   Object.defineProperty(scrollEl, 'scrollTop', { get: () => scrollTop, set: (v) => { scrollTop = v; } });
+  Object.defineProperty(scrollEl, 'scrollHeight', { value: 5000, writable: true });
   fader = new ChromeFader(scrollEl);
 });
 
@@ -112,6 +113,16 @@ describe('scrolling while hidden', () => {
   beforeEach(() => {
     scrollTo(1000);
     attachAndHide();
+  });
+
+  test('zooming out, which moves the scroll position up, does not reveal the chrome', () => {
+    scrollEl.scrollHeight = 4000;
+    scrollTo(800);
+    expect(isFaded()).toBe(true);
+    expect(fadeProgress()).toBe('0');
+    // A normal scroll at the new zoom still works
+    scrollTo(720);
+    expect(isFaded()).toBe(false);
   });
 
   test('scrolling up fades the chrome in gradually, fully showing after 80px', () => {
