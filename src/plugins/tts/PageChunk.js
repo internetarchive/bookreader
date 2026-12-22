@@ -23,13 +23,14 @@ export default class PageChunk {
   }
 
   /**
-   * @param {import('@/src/util/strings.js').StringWithVars} pageChunkUrl
+   * @param {import('../../util/strings.js').StringWithVars} pageChunkUrl
    * @param {number} leafIndex
+   * @param {import('../../BookReader.js').default} [br] defaults to `window.br`
    * @return {Promise<PageChunk[]>}
    */
-  static async fetch(pageChunkUrl, leafIndex) {
-    if (window.br.plugins.translate?.translationManager.active) {
-      const translateLayers = await window.br.plugins.translate.getTranslateLayers(leafIndex);
+  static async fetch(pageChunkUrl, leafIndex, br = window.br) {
+    if (br.plugins.translate?.translationManager.active) {
+      const translateLayers = await br.plugins.translate.getTranslateLayers(leafIndex);
       const paragraphs = Array.from(translateLayers[0].childNodes);
 
       const pageChunks = [];
@@ -47,7 +48,7 @@ export default class PageChunk {
       return pageChunks;
     }
 
-    const ocrPage = await PageChunk._getTextSelectionOcrPage(leafIndex);
+    const ocrPage = await PageChunk._getTextSelectionOcrPage(leafIndex, br);
     if (ocrPage) {
       return PageChunk._fromTextWrapperResponse(leafIndex, PageChunk._chunkOcrPage(ocrPage));
     }
@@ -57,7 +58,7 @@ export default class PageChunk {
       url: applyVariables(pageChunkUrl, { pageIndex: leafIndex }),
       cache: true,
       xhrFields: {
-        withCredentials: window.br.protected,
+        withCredentials: br.protected,
       },
     });
     return PageChunk._fromTextWrapperResponse(leafIndex, chunks);
@@ -68,10 +69,11 @@ export default class PageChunk {
    * and shared with the text layer, so using it avoids requesting the page's
    * text a second time.
    * @param {number} leafIndex
+   * @param {import('../../BookReader.js').default} [br] defaults to `window.br`
    * @return {Promise<Element | undefined>}
    */
-  static async _getTextSelectionOcrPage(leafIndex) {
-    const textSelection = window.br.plugins.textSelection;
+  static async _getTextSelectionOcrPage(leafIndex, br = window.br) {
+    const textSelection = br.plugins.textSelection;
     if (!textSelection?.options.enabled) return undefined;
     try {
       return await textSelection.getPageText(leafIndex);

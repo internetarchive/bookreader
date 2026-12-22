@@ -61,6 +61,7 @@ jobs:
     - run: npm ci --no-audit --no-fund
     - run: npm run lint
     - run: npm run test
+    - run: npm run test:types
     - uses: codecov/codecov-action@v7
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
