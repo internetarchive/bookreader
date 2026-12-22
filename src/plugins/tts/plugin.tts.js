@@ -63,6 +63,7 @@ export class TtsPlugin extends BookReaderPlugin {
       this.ttsEngine = new TTSEngine({
         pageChunkUrl: applyVariables(this.options.pageChunkUrl, this.br.options.vars),
         bookLanguage: toISO6391(this.br.options.bookLanguage),
+        br: this.br,
         onLoadingStart: this.br.showProgressPopup.bind(this.br, 'Loading audio...'),
         onLoadingComplete: this.br.removeProgressPopup.bind(this.br),
         onDone: this.stop.bind(this),

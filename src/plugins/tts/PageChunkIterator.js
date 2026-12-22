@@ -138,7 +138,7 @@ export default class PageChunkIterator {
    * @param {number} index
    */
   _fetchPageChunksDirect(index) {
-    return PageChunk.fetch(this.opts.pageChunkUrl, index);
+    return PageChunk.fetch(this.opts.pageChunkUrl, index, this.opts.br);
   }
 }
 
@@ -154,4 +154,5 @@ const DEFAULT_OPTS = {
  * @typedef {Object} PageChunkIteratorOptions
  * @property {import('../../util/strings.js').StringWithVars} pageChunkUrl
  * @property {number} [pageBufferSize] number of pages to buffer before/after the current page
+ * @property {import('../../BookReader.js').default} [br] defaults to `window.br`
  */
