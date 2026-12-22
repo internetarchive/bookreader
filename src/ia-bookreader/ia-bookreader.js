@@ -103,10 +103,7 @@ export class IaBookReader extends LitElement {
     };
   }
 
-  /**
-   * The item navigator element that renders the side menus.
-   * @returns {(HTMLElement & { openShortcut(menuId: string): void, toggleMenu(): void }) | null}
-   */
+  /** @type {import('@internetarchive/ia-item-navigator').ItemNavigator} */
   get itemNav() {
     return this.shadowRoot.querySelector('iaux-item-navigator');
   }

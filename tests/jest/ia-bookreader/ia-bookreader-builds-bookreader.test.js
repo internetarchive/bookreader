@@ -167,7 +167,7 @@ describe('<ia-bookreader> builds BookReader itself', () => {
   test('without bookReaderOptions it still takes over the PostInit of a BookReader it did not build', async () => {
     const el = make();
     await el.updateComplete;
-    const other = { resize: sinon.fake(), options: {}, refs: {} };
+    const other = { resize: sinon.fake(), options: {}, refs: {}, initShell(shell) { this.shell = shell; } };
     window.dispatchEvent(new CustomEvent('BookReader:PostInit', { detail: { props: other } }));
     expect(el.bookreader).toBe(other);
     expect(other.shell).toBe(el);
