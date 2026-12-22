@@ -77,6 +77,7 @@ export class ChromeFader {
       this.log('ScrollFader detach');
       this._scrollElement.removeEventListener('pointerleave', this._handlePointerLeave);
       document.removeEventListener('pointerdown', this._handleOutsidePointerDown, { capture: true });
+      document.removeEventListener('focusin', this._handleFocusIn);
       this._scrollElement.removeEventListener('pointermove', this._handlePointerMove);
       this._scrollElement.removeEventListener('pointerdown', this._handlePointerDown);
       this._scrollElement.removeEventListener('scroll', this._handleScroll);
@@ -113,6 +114,7 @@ export class ChromeFader {
       this.keepShowing('modeAwake');
       this._scrollElement.addEventListener('pointerleave', this._handlePointerLeave);
       document.addEventListener('pointerdown', this._handleOutsidePointerDown, { capture: true, passive: true });
+      document.addEventListener('focusin', this._handleFocusIn);
       this._scrollElement.addEventListener('pointermove', this._handlePointerMove, { passive: true });
       this._scrollElement.addEventListener('pointerdown', this._handlePointerDown, { passive: true });
       this._scrollElement.addEventListener('scroll', this._handleScroll, { passive: true });
@@ -141,13 +143,26 @@ export class ChromeFader {
       this.log('ScrollFader outside pointerdown');
       this.modeInactive();
     }
+
+    /**
+     * Keyboard focus moving into the chrome shows it, since CSS `:focus-visible`
+     * can't see focus inside shadow DOM (eg the lending bar's buttons).
+     * @param {FocusEvent} ev
+     */
+    _handleFocusIn = (ev) => {
+      const target = /** @type {Element} */ (ev.composedPath()[0]);
+      if (this._scrollElement.contains(target) || !target.matches?.(':focus-visible')) return;
+      this.log('ScrollFader focusin');
+      this.modeInactive();
+    }
+
+    /** @param {PointerEvent} ev */
     _handlePointerMove = (ev) => {
-      const pev = /** @type {PointerEvent} */ (ev);
-      if (pev.pointerType === 'touch') return;
+      if (ev.pointerType === 'touch') return;
 
       // Approaching an edge with chrome (toolbar, sidebar, header) progressively reveals it
       const edgeProgress = Math.max(
-        ...[window.innerHeight - pev.clientY, pev.clientX, pev.clientY]
+        ...[window.innerHeight - ev.clientY, ev.clientX, ev.clientY]
           .map(dist => dist <= 150 ? Math.min(1, (150 - dist) / 70) : 0),
       );
       if (edgeProgress > 0) {
@@ -195,6 +210,7 @@ export class ChromeFader {
         this._scheduleHide('scroll');
       }
     }
+
     /** @param {MouseEvent} ev */
     _handleClick = (ev) => {
       const hadSelection = this._hadSelectionOnPointerDown;
@@ -221,7 +237,12 @@ export class ChromeFader {
       this.log('Show UI ...', source);
       if (!this.isShowing) this.show(source);
       this._scrollFadeProgress = 1;
-      if (this._lockedShowing) return;
+      if (this._lockedShowing) {
+        // Eg a hide scheduled by a partial scroll reveal
+        if (this._hideTimeout) clearTimeout(this._hideTimeout);
+        this._hideTimeout = null;
+        return;
+      }
       this._scheduleHide(source);
     };
 

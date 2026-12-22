@@ -1135,18 +1135,22 @@ BookReader.prototype.zoom = function(direction) {
 /**
  * Whether the chrome should currently auto-hide. It always shows in thumbnail mode,
  * which is for navigating rather than reading, and in 2up on touch-only devices,
- * since a tap on a page there flips it.
+ * since a tap on a page there flips it. Fading relies on CSS `:has()`; without it the
+ * chrome would overlay the book permanently.
+ * @private
  * @returns {boolean}
  */
 BookReader.prototype.shouldAutoHideChrome = function() {
   if (!this.fader || !this.isFullscreenActive) return false;
   if (this.mode == this.constModeThumb) return false;
+  if (!window.CSS?.supports?.('selector(:has(a))')) return false;
   return !(this.mode == this.constMode2up && window.matchMedia('(any-hover: none)').matches);
 };
 
 /**
  * Attaches or detaches the chrome fader to match `shouldAutoHideChrome()`. While
  * auto-hiding, the body gets `BRautoHidingChrome`, so the header can overlay the book.
+ * @private
  */
 BookReader.prototype.updateChromeAutoHiding = function() {
   const autoHide = this.shouldAutoHideChrome();

@@ -165,6 +165,15 @@ describe('clicks', () => {
     expect(isFaded()).toBe(true);
   });
 
+  test('a click after a partial scroll reveal keeps the chrome showing', () => {
+    attachAndHide();
+    scrollTo(1000);
+    scrollTo(960);
+    click(scrollEl);
+    jest.advanceTimersByTime(10000);
+    expect(isFaded()).toBe(false);
+  });
+
   test('clicking content (eg a 2up page) does not toggle the chrome', () => {
     fader.clickableContentSelector = '.page';
     const page = addChild(scrollEl, 'page');
@@ -277,6 +286,34 @@ describe('leaving the book', () => {
     const menu = addChild(document.body, 'menu');
     attachAndHide();
     dispatchPointer(menu, 'pointerdown');
+    expect(isFaded()).toBe(true);
+  });
+});
+
+describe('keyboard focus', () => {
+  test('focus moving into the chrome by keyboard shows it', () => {
+    const button = document.body.appendChild(document.createElement('button'));
+    attachAndHide();
+    jest.spyOn(button, 'matches').mockReturnValue(true);
+    button.dispatchEvent(new FocusEvent('focusin', { bubbles: true, composed: true }));
+    expect(isFaded()).toBe(false);
+    jest.advanceTimersByTime(10000);
+    expect(isFaded()).toBe(false);
+  });
+
+  test('focus not from the keyboard is ignored', () => {
+    const button = document.body.appendChild(document.createElement('button'));
+    attachAndHide();
+    jest.spyOn(button, 'matches').mockReturnValue(false);
+    button.dispatchEvent(new FocusEvent('focusin', { bubbles: true, composed: true }));
+    expect(isFaded()).toBe(true);
+  });
+
+  test('focus inside the book is ignored', () => {
+    const child = addChild(scrollEl, 'page');
+    attachAndHide();
+    jest.spyOn(child, 'matches').mockReturnValue(true);
+    child.dispatchEvent(new FocusEvent('focusin', { bubbles: true, composed: true }));
     expect(isFaded()).toBe(true);
   });
 });

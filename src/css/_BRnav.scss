@@ -134,6 +134,14 @@ ia-bookreader::part(minimized-menu) {
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .BRfooter,
+  .BRautoHidingChrome ia-bookreader > [slot="header"],
+  ia-bookreader::part(minimized-menu) {
+    transition: opacity 0.15s ease-out;
+  }
+}
+
 .BRfaded {
   .BRnav:not(:has(:focus-visible)), ia-bookreader::part(minimized-menu) {
     opacity: var(--br-fade-progress, 0);
