@@ -342,6 +342,10 @@ export class IaBookReader extends LitElement {
     this._ownsBookReader = false;
     this.bookreader = undefined;
     this.bookReaderLoaded = false;
+    // The side menus are filled from the book that's going away
+    this.menuProviders = {};
+    this.menuShortcuts = [];
+    this.menuContents = [];
     if (this._readySettled) this.ready = this._newReadyPromise();
     this._emit('bookreader-destroyed', { bookreader: br });
   }
@@ -361,7 +365,9 @@ export class IaBookReader extends LitElement {
 
       const mount = this._getMount();
       const options = { ...this.bookReaderOptions, el: mount };
-      const br = new BookReader(options);
+      // Plugins such as plugin.url.js replace window.BookReader with a subclass
+      const BookReaderClass = /** @type {typeof BookReader} */(/** @type {any} */(window).BookReader);
+      const br = new BookReaderClass(options);
       br.initShell(this);
       this.bookreader = br;
       this._ownsBookReader = true;

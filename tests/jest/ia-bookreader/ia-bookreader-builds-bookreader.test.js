@@ -262,4 +262,31 @@ describe('<ia-bookreader> builds BookReader itself', () => {
     await expect(el.ready).resolves.toBeInstanceOf(BookReader);
     expect(BookReader.prototype.init.callCount).toBe(2);
   });
+
+  test('builds the class a plugin put on window.BookReader', async () => {
+    const Original = window.BookReader;
+    class PluginBookReader extends BookReader {}
+    const el = make({ plugins: [async () => { window.BookReader = PluginBookReader; }] });
+    try {
+      el.bookReaderOptions = bookOptions;
+      expect(await el.ready).toBeInstanceOf(PluginBookReader);
+    } finally {
+      window.BookReader = Original;
+    }
+  });
+
+  test('drops the old book\'s side menus when it rebuilds', async () => {
+    const el = make();
+    el.bookReaderOptions = bookOptions;
+    await el.ready;
+    el.menuProviders.chapters = { id: 'chapters' };
+    el.addMenuShortcut('chapters');
+
+    el.item = item('b');
+    await elementUpdated(el);
+    await el.ready;
+
+    expect(el.menuProviders.chapters).toBeUndefined();
+    expect(el.menuShortcuts.map(m => m.id)).not.toContain('chapters');
+  });
 });
