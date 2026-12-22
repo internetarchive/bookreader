@@ -817,6 +817,11 @@ BookReader.prototype.destroy = function() {
   }
   this._keyFocusObserver?.disconnect();
   this._keyFocusObserver = null;
+  // A shell outlives the BookReader inside it
+  for (const eventName of ['pointerdown', 'keydown', 'click']) {
+    this._userActionTarget?.removeEventListener(eventName, this._onUserAction, { capture: true });
+  }
+  this._userActionTarget = null;
   this.refs.$br?.empty();
 };
 
