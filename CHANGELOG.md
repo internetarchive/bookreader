@@ -1,3 +1,6 @@
+# 5.0.0-124
+- Feature: Auto-hide BookReader chrome when in full screen @cdrini
+
 # 5.0.0-123
 - Fix: Read Aloud media controls, clicks and page turns now count as user activity, so browse loans auto-renew @cdrini
 - Fix: Read Aloud works when BookReader is inside a shadow root, and no longer throws on Safari's setPositionState error @iauxagent
