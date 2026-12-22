@@ -425,3 +425,15 @@ test('the fade state goes on the given state element instead of the body', () =>
   expect(stateEl.classList.contains('BRfaded')).toBe(false);
   expect(stateEl.style.getPropertyValue('--br-fade-progress')).toBe('');
 });
+
+test('changeStateElement moves the fade state to the new element', () => {
+  const stateEl = addChild(document.body, 'host');
+  attachAndHide();
+  fader.changeStateElement(stateEl);
+  expect(isFaded()).toBe(false);
+
+  fader.attach();
+  jest.advanceTimersByTime(2000);
+  expect(stateEl.classList.contains('BRfaded')).toBe(true);
+  expect(isFaded()).toBe(false);
+});

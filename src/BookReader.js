@@ -871,6 +871,11 @@ BookReader.prototype.initShell = function (shell) {
   this.shell = shell;
   // Only the shell sees interactions with both its UI and BookReader's own.
   this._setupUserActionListeners(shell);
+  if (this.fader) {
+    this.fader.stateElement.classList.remove('BRautoHidingChrome');
+    this.fader.changeStateElement(this.getChromeStateElement());
+    this.updateChromeAutoHiding();
+  }
 };
 
 /** Minimum gap between userAction signals, in ms. */
@@ -1148,16 +1153,15 @@ BookReader.prototype.shouldAutoHideChrome = function() {
 };
 
 /**
- * The element that gets the chrome's auto-hiding state classes: the parent of
- * ia-bookreader (or of the BookReader container, when used without it). Being
- * in the same tree as BookReader lets its styles select it even when BookReader
- * is inside a shadow root, where `body` is out of reach.
+ * The element that gets the chrome's auto-hiding state classes: the parent of the
+ * shell (eg ia-bookreader), or of BookReader's element until there is one. Being in
+ * the same tree as BookReader lets its styles select it even when BookReader is
+ * inside a shadow root, where `body` is out of reach.
  * @private
  * @returns {HTMLElement}
  */
 BookReader.prototype.getChromeStateElement = function() {
-  const br = this.refs.$br?.[0];
-  return (br?.closest('ia-bookreader') ?? br)?.parentElement ?? document.body;
+  return (this.shell ?? this.refs.$br?.[0])?.parentElement ?? document.body;
 };
 
 /**
@@ -1170,7 +1174,7 @@ BookReader.prototype.updateChromeAutoHiding = function() {
   const autoHide = this.shouldAutoHideChrome();
   if (autoHide) this.fader.attach();
   else this.fader?.detach();
-  this.getChromeStateElement().classList.toggle('BRautoHidingChrome', autoHide);
+  this.fader?.stateElement.classList.toggle('BRautoHidingChrome', autoHide);
 };
 
 /**
