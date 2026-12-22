@@ -407,3 +407,33 @@ describe('detach', () => {
     expect(isFaded()).toBe(true);
   });
 });
+
+test('the fade state goes on the given state element instead of the body', () => {
+  fader.detach();
+  const stateEl = addChild(document.body, 'host');
+  fader = new ChromeFader(scrollEl, stateEl);
+  fader.attach();
+  jest.advanceTimersByTime(2000);
+  expect(stateEl.classList.contains('BRfaded')).toBe(true);
+  expect(isFaded()).toBe(false);
+
+  dispatchPointer(scrollEl, 'pointermove', { clientX: 400, clientY: 100 });
+  expect(stateEl.style.getPropertyValue('--br-fade-progress')).not.toBe('');
+  expect(fadeProgress()).toBe('');
+
+  fader.detach();
+  expect(stateEl.classList.contains('BRfaded')).toBe(false);
+  expect(stateEl.style.getPropertyValue('--br-fade-progress')).toBe('');
+});
+
+test('changeStateElement moves the fade state to the new element', () => {
+  const stateEl = addChild(document.body, 'host');
+  attachAndHide();
+  fader.changeStateElement(stateEl);
+  expect(isFaded()).toBe(false);
+
+  fader.attach();
+  jest.advanceTimersByTime(2000);
+  expect(stateEl.classList.contains('BRfaded')).toBe(true);
+  expect(isFaded()).toBe(false);
+});
