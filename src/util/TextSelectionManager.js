@@ -631,17 +631,10 @@ class BRSelectMenu extends LitElement {
     const range = currentSelection.getRangeAt(0);
     const selectionRect = range.getBoundingClientRect();
 
-    const isMobile = isIOS() || isAndroid();
-    // Leave room for mobile teardrop selection handles
-    const SELECTION_PADDING = isAndroid() ? 25 : isIOS() ? 15 : 10;
-    // On mobile, avoid the native OS text-selection bar which appears near the top of the screen
-    const OS_BAR_H = isMobile ? 60 : 0;
-    const idealTop = (selectionRect.top < OS_BAR_H
-      ? selectionRect.bottom + OS_BAR_H
-      : selectionRect.bottom) + SELECTION_PADDING;
-    const top = Math.max(SCREEN_MARGIN, idealTop) + window.scrollY;
+    const platform = isIOS() ? 'ios' : isAndroid() ? 'android' : 'other';
+    const { width: menuWidth, height: menuHeight } = this.getBoundingClientRect();
+    const top = Math.max(SCREEN_MARGIN, computeSelectMenuTop(selectionRect, menuHeight, platform)) + window.scrollY;
 
-    const menuWidth = this.getBoundingClientRect().width;
     // Excludes scrollbars
     const windowWidth = document.documentElement.clientWidth;
     const idealLeft = menuWidth > selectionRect.width
@@ -674,6 +667,34 @@ class BRSelectMenu extends LitElement {
     window.removeEventListener('scroll', this._onScroll, { capture: true });
     return;
   }
+}
+
+/**
+ * Viewport-relative top of the selection menu. Goes below the selection, except
+ * on iOS, whose native selection menu sits below the selection.
+ * @param {DOMRect} selectionRect
+ * @param {number} menuHeight
+ * @param {'ios' | 'android' | 'other'} platform
+ * @return {number}
+ */
+export function computeSelectMenuTop(selectionRect, menuHeight, platform) {
+  const SCREEN_MARGIN = 10;
+  // Leave room for mobile teardrop selection handles
+  const SELECTION_PADDING = { ios: 15, android: 25, other: 10 }[platform];
+  // Room for the native OS text-selection menu
+  const OS_BAR_H = platform == 'other' ? 0 : 60;
+
+  if (platform == 'ios') {
+    const aboveTop = selectionRect.top - SELECTION_PADDING - menuHeight;
+    if (aboveTop >= SCREEN_MARGIN) return aboveTop;
+    // No room above, so go below the native menu instead
+    return selectionRect.bottom + OS_BAR_H + SELECTION_PADDING;
+  }
+
+  // The native Android bar appears near the top of the screen
+  return (selectionRect.top < OS_BAR_H
+    ? selectionRect.bottom + OS_BAR_H
+    : selectionRect.bottom) + SELECTION_PADDING;
 }
 
 /**

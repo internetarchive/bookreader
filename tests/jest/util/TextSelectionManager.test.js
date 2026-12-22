@@ -12,6 +12,7 @@ import {
   isBRVisibleTextNode,
   getFirstMostNode,
   getLastMostNode,
+  computeSelectMenuTop,
 } from '@/src/util/TextSelectionManager.js';
 import { genFilter } from '@/src/util/generators.js';
 
@@ -940,5 +941,34 @@ describe('BookReaderTextFragment.toRegExp and findRangeForRegExp', () => {
 
     expect(range).toBeTruthy();
     expect(range[0].toString().replace(/\s+/g, ' ').trim()).toBe('“My own seal.”');
+  });
+});
+
+describe('computeSelectMenuTop', () => {
+  const MENU_HEIGHT = 30;
+  /**
+   * @param {number} top
+   * @param {number} bottom
+   */
+  const rect = (top, bottom) => /** @type {DOMRect} */ ({ top, bottom });
+
+  test('places the menu below the selection on desktop', () => {
+    expect(computeSelectMenuTop(rect(200, 220), MENU_HEIGHT, 'other')).toBe(230);
+  });
+
+  test('places the menu below the selection on Android', () => {
+    expect(computeSelectMenuTop(rect(200, 220), MENU_HEIGHT, 'android')).toBe(245);
+  });
+
+  test('clears the native bar on Android when the selection is near the top', () => {
+    expect(computeSelectMenuTop(rect(20, 40), MENU_HEIGHT, 'android')).toBe(125);
+  });
+
+  test('places the menu above the selection on iOS', () => {
+    expect(computeSelectMenuTop(rect(200, 220), MENU_HEIGHT, 'ios')).toBe(155);
+  });
+
+  test('falls back to below the native menu on iOS when there is no room above', () => {
+    expect(computeSelectMenuTop(rect(40, 60), MENU_HEIGHT, 'ios')).toBe(135);
   });
 });
