@@ -1153,15 +1153,15 @@ BookReader.prototype.shouldAutoHideChrome = function() {
 };
 
 /**
- * The element that gets the chrome's auto-hiding state classes: the parent of the
- * shell (eg ia-bookreader), or of BookReader's element until there is one. Being in
+ * The element that gets the chrome's auto-hiding state classes: the shell (eg
+ * ia-bookreader), or the parent of BookReader's element until there is one. Being in
  * the same tree as BookReader lets its styles select it even when BookReader is
  * inside a shadow root, where `body` is out of reach.
  * @private
  * @returns {HTMLElement}
  */
 BookReader.prototype.getChromeStateElement = function() {
-  return (this.shell ?? this.refs.$br?.[0])?.parentElement ?? document.body;
+  return this.shell ?? this.refs.$br?.[0]?.parentElement ?? document.body;
 };
 
 /**
