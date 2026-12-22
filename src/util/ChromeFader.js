@@ -161,8 +161,11 @@ export class ChromeFader {
 
     /** @param {PointerEvent} ev */
     _handleOutsidePointerDown = (ev) => {
-      if (this._scrollElement.contains(/** @type {Node} */ (ev.target))) return;
-      if (this.ignorePointerLeaveOnSelector && ev.target.closest(this.ignorePointerLeaveOnSelector)) return;
+      // ev.target is retargeted to the outermost shadow host here, so check the whole path
+      const path = ev.composedPath();
+      if (path.includes(this._scrollElement)) return;
+      const ignored = this.ignorePointerLeaveOnSelector;
+      if (ignored && path.some(el => /** @type {Element} */ (el).matches?.(ignored))) return;
       this.log('ScrollFader outside pointerdown');
       this.modeInactive();
     }
