@@ -80,12 +80,13 @@ export function escapeHTML(str) {
 }
 
 /**
- * Decodes a URI component and converts '+' to ' '
+ * Converts '+' to ' ' and decodes a URI component
  * @param {string} value
  * @return {string}
  */
 export function decodeURIComponentPlus(value) {
-  return decodeURIComponent(value).replace(/\+/g, ' ');
+  // Replace '+' first, so that an encoded '+' (%2B) is kept
+  return decodeURIComponent(value.replace(/\+/g, ' '));
 }
 
 /**
