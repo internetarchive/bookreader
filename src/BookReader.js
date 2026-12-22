@@ -822,6 +822,14 @@ BookReader.prototype.destroy = function() {
     this._userActionTarget?.removeEventListener(eventName, this._onUserAction, { capture: true });
   }
   this._userActionTarget = null;
+  // Handlers added with on()/bind() live on the document
+  for (const [name, callback] of this._eventHandlers ?? []) {
+    this.off(name, callback);
+  }
+  this._eventHandlers = [];
+  // The URL plugin polls the address for changes
+  clearInterval(this.locationPollId);
+  clearInterval(this.urlPlugin?.urlLocationPollId);
   this.refs.$br?.empty();
 };
 
@@ -842,6 +850,9 @@ BookReader.prototype.trigger = function(name, props = this) {
 };
 
 BookReader.prototype.on = function(name, callback) {
+  // Remembered so destroy() can unbind it
+  this._eventHandlers ??= [];
+  this._eventHandlers.push([name, callback]);
   $(document).on('BookReader:' + name, callback);
 };
 
