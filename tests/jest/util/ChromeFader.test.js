@@ -299,6 +299,41 @@ describe('leaving the book', () => {
     dispatchPointer(menu, 'pointerdown');
     expect(isFaded()).toBe(true);
   });
+
+  describe('with the book in a shadow root', () => {
+    /** @type {ShadowRoot} */
+    let outerRoot;
+    /** @type {ShadowRoot} */
+    let innerRoot;
+
+    /** @param {EventTarget} target */
+    const pointerDown = (target) => target.dispatchEvent(
+      new MouseEvent('pointerdown', { bubbles: true, composed: true }),
+    );
+
+    beforeEach(() => {
+      outerRoot = addChild(document.body, 'outer-host').attachShadow({ mode: 'open' });
+      innerRoot = addChild(outerRoot, 'inner-host').attachShadow({ mode: 'open' });
+      innerRoot.append(scrollEl);
+      attachAndHide();
+    });
+
+    test('a pointerdown on the book is not an outside one', () => {
+      pointerDown(addChild(scrollEl, 'page'));
+      expect(isFaded()).toBe(true);
+    });
+
+    test('a pointerdown beside the book shows the chrome', () => {
+      pointerDown(addChild(innerRoot, 'toolbar'));
+      expect(isFaded()).toBe(false);
+    });
+
+    test('a pointerdown on an ignored element outside the inner shadow root is ignored', () => {
+      fader.ignorePointerLeaveOnSelector = '.menu';
+      pointerDown(addChild(addChild(outerRoot, 'menu'), 'item'));
+      expect(isFaded()).toBe(true);
+    });
+  });
 });
 
 describe('keyboard focus', () => {
