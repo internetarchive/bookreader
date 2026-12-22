@@ -28,6 +28,15 @@ export class ModeText extends ModeAbstract {
   }
 
   /**
+   * The virtualizer does the scrolling, but it only exists once ModeTextLit has
+   * rendered, so until then fall back to the host element.
+   * @type {HTMLElement}
+   */
+  get scrollContainer() {
+    return this.modeTextLit.virtualizerEl ?? this.modeTextLit;
+  }
+
+  /**
    * This is called when we switch to this mode
    */
   prepare() {
