@@ -76,6 +76,18 @@ test('leaves no Escape handler behind after entering fullscreen twice', async ()
   expect(toggleFullscreen).not.toHaveBeenCalled();
 });
 
+test('stops signalling user actions from the shell', () => {
+  br.init();
+  const shell = document.body.appendChild(document.createElement('div'));
+  br.initShell(shell);
+  const signal = jest.spyOn(br, '_signalUserAction');
+
+  br.destroy();
+  shell.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+
+  expect(signal).not.toHaveBeenCalled();
+});
+
 test('empties its container', () => {
   br.init();
   br.destroy();
