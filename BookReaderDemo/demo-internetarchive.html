@@ -31,6 +31,9 @@
     <script src="/BookReader/plugins/plugin.text_selection.js"></script>
     <script src="/BookReader/plugins/plugin.experiments.js"></script>
 
+    <!-- archive.org lending bar (<ia-book-actions>) -->
+    <script src="/BookReader/demo/ia-book-actions.js"></script>
+
 
     <link rel="stylesheet" href="/BookReaderDemo/BookReaderDemo.css"/>
 
@@ -44,6 +47,8 @@
     <ia-bookreader
       baseHost="archive.org"
     >
+      <!-- BookReaderJSIAinit injects the <ia-book-actions> lending bar here for lendable books -->
+      <div id="IABookReaderMessageWrapper" class="BookReaderMessage focus-on-child-only" style="display:none;" slot="header"></div>
       <div id="IABookReaderWrapper" slot="main">
         <div id="BookReader" class="BookReader"></div>
       </div>
@@ -208,6 +213,16 @@
     </div>
     <div class="demo">
       <button id="show-lcp">LCP Download option</button>
+    </div>
+    <div class="demo">
+      <label>
+        <input type="checkbox" id="show-lending-bar"> Show lending bar
+      </label>
+      <label>
+        State:
+        <select id="lending-bar-state"></select>
+      </label>
+      <p>Mock lending states for any book. Borrowing/returning won't work from here, since those requests need archive.org cookies.</p>
     </div>
     <div class="demo">
       <button id="multi-volume">Multiple books</button>

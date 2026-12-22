@@ -43,6 +43,7 @@ import { ModeThumb } from './BookReader/ModeThumb.js';
 import { ImageCache } from './BookReader/ImageCache.js';
 import { PageContainer } from './BookReader/PageContainer.js';
 import { NAMED_REDUCE_SETS } from './BookReader/ReduceSet.js';
+import {ChromeFader} from './util/ChromeFader.js';
 
 /**
  * BookReader
@@ -779,6 +780,13 @@ BookReader.prototype.init = function() {
     }
   }
 
+  // init() can run again on the same instance (eg archive.org re-inits after a loan renewal)
+  this.fader?.detach();
+  this.fader = new ChromeFader(this.activeMode.scrollContainer);
+  this.fader.clickableContentSelector = '.BRpageFlipping, br-leaf-edges';
+  this.fader.ignorePointerLeaveOnSelector = 'br-select-menu';
+  this.updateChromeAutoHiding();
+
   this.init.initComplete = true;
   this.trigger(BookReader.eventNames.PostInit);
 
@@ -1125,6 +1133,33 @@ BookReader.prototype.zoom = function(direction) {
 };
 
 /**
+ * Whether the chrome should currently auto-hide. It always shows in thumbnail mode,
+ * which is for navigating rather than reading, and in 2up on touch-only devices,
+ * since a tap on a page there flips it. Fading relies on CSS `:has()`; without it the
+ * chrome would overlay the book permanently.
+ * @private
+ * @returns {boolean}
+ */
+BookReader.prototype.shouldAutoHideChrome = function() {
+  if (!this.fader || !this.isFullscreenActive) return false;
+  if (this.mode == this.constModeThumb) return false;
+  if (!window.CSS?.supports?.('selector(:has(a))')) return false;
+  return !(this.mode == this.constMode2up && window.matchMedia('(any-hover: none)').matches);
+};
+
+/**
+ * Attaches or detaches the chrome fader to match `shouldAutoHideChrome()`. While
+ * auto-hiding, the body gets `BRautoHidingChrome`, so the header can overlay the book.
+ * @private
+ */
+BookReader.prototype.updateChromeAutoHiding = function() {
+  const autoHide = this.shouldAutoHideChrome();
+  if (autoHide) this.fader.attach();
+  else this.fader?.detach();
+  $(document.body).toggleClass('BRautoHidingChrome', autoHide);
+};
+
+/**
  * Resizes the inner container to fit within the visible space to prevent
  * the top toolbar and bottom navbar from clipping the visible book
  *
@@ -1134,16 +1169,12 @@ BookReader.prototype.zoom = function(direction) {
  * So resize isn't perceived sharp/jerky
  */
 BookReader.prototype.resizeBRcontainer = function(animate) {
+  const top = this.getToolBarHeight();
+  const bottom = this.shouldAutoHideChrome() ? 0 : this.getFooterHeight();
   if (animate) {
-    this.refs.$brContainer.animate({
-      top: this.getToolBarHeight(),
-      bottom: this.getFooterHeight(),
-    }, this.constResizeAnimationDuration, 'linear');
+    this.refs.$brContainer.animate({ top, bottom }, this.constResizeAnimationDuration, 'linear');
   } else {
-    this.refs.$brContainer.css({
-      top: this.getToolBarHeight(),
-      bottom: this.getFooterHeight(),
-    });
+    this.refs.$brContainer.css({ top, bottom });
   }
 };
 
@@ -1364,7 +1395,9 @@ BookReader.prototype.switchMode = function(
     this.activeMode.unprepare?.();
   }
 
+  this.fader?.detach();
   this.mode = mode;
+  if (this.fader) this.resizeBRcontainer();
 
   // reinstate scale if moving from thumbnail view
   if (this.pageScale !== this.reduce) {
@@ -1383,6 +1416,8 @@ BookReader.prototype.switchMode = function(
   } else {
     this._modes.mode2Up.prepare();
   }
+  this.fader?.changeScrollElement(this.activeMode.scrollContainer);
+  this.updateChromeAutoHiding();
 
   if (!(this.suppressFragmentChange || suppressFragmentChange)) {
     this.trigger(BookReader.eventNames.fragmentChange);
@@ -1454,6 +1489,8 @@ BookReader.prototype.enterFullscreen = async function(bindKeyboardControls = tru
 
   this.isFullscreenActive = true;
 
+  this.updateChromeAutoHiding();
+
   // Change tooltip of fullscreen button
   this.$('.BRnav .BRicon.full').attr('title', 'Exit fullscreen');
   this.$('.BRnav .BRicon.full .BRtooltip').text('Exit fullscreen');
@@ -1501,6 +1538,8 @@ BookReader.prototype.exitFullScreen = async function () {
   }
 
   this.isFullscreenActive = false;
+
+  this.updateChromeAutoHiding();
 
   this.$('.BRnav .BRicon.full').attr('title', 'Go fullscreen');
   this.$('.BRnav .BRicon.full .BRtooltip').text('Go fullscreen');
@@ -2135,6 +2174,7 @@ BookReader.prototype.requestPage = async function(page) {
 
 /**
  * Helper to select within instance's elements
+ * @returns {JQuery<HTMLElement>}
  */
 BookReader.prototype.$ = function(selector) {
   return this.refs.$br.find(selector);
