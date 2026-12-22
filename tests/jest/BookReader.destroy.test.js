@@ -88,6 +88,29 @@ test('stops signalling user actions from the shell', () => {
   expect(signal).not.toHaveBeenCalled();
 });
 
+test('unbinds handlers added with on()', () => {
+  const handler = jest.fn();
+  br.init();
+  br.on('fragmentChange', handler);
+
+  br.destroy();
+  br.trigger('fragmentChange');
+
+  expect(handler).not.toHaveBeenCalled();
+});
+
+test("stops the URL plugin's polling", () => {
+  br.init();
+  br.locationPollId = 11;
+  br.urlPlugin = { urlLocationPollId: 12 };
+  const clear = jest.spyOn(window, 'clearInterval');
+
+  br.destroy();
+
+  expect(clear).toHaveBeenCalledWith(11);
+  expect(clear).toHaveBeenCalledWith(12);
+});
+
 test('empties its container', () => {
   br.init();
   br.destroy();
