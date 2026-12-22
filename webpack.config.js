@@ -24,7 +24,9 @@ const shared = {
     rules: [
       {
         test: /\.js$/,
-        exclude: /node_modules[/\\](?!(lit-element|lit-html|lit|@lit)[/\\]).*/,
+        // Dependencies, lit included, ship code their supported browsers already run.
+        // Babel's ES5 class transform also breaks lit 3's minified build.
+        exclude: /node_modules/,
         loader: "babel-loader",
       },
       {
@@ -36,6 +38,12 @@ const shared = {
           { loader: 'css-loader', options: { exportType: 'string' } },
           'sass-loader',
         ],
+      },
+      {
+        // @internetarchive/elements imports its icons as .svg files. Inlining
+        // them as data: URIs keeps BookReader/ free of extra files.
+        test: /\.svg$/,
+        type: 'asset/inline',
       },
     ],
   },
@@ -144,7 +152,7 @@ export default [
             ],
           },
         },
-        shared.module.rules[1],
+        ...shared.module.rules.slice(1),
       ],
     },
 
@@ -156,9 +164,7 @@ export default [
       { jquery: 'var jQuery' },
       ({ request }, callback) => {
         const pkg = request?.match(/^(@[^/]+\/)?[^/.][^/]*/)?.[0];
-        // lit is bundled: our 2018-09 decorators need lit 2's decorators, and
-        // the consumer may be on lit 3.
-        if (pkg && pkg in PACKAGE_JSON.dependencies && pkg !== 'lit') {
+        if (pkg && pkg in PACKAGE_JSON.dependencies) {
           return callback(null, `module ${request}`);
         }
         callback();

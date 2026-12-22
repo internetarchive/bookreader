@@ -456,20 +456,20 @@ BookReader?.registerPlugin('translate', TranslatePlugin);
 
 @customElement('br-translate-panel')
 export class BrTranslatePanel extends LitElement {
-  @property({ type: Array }) fromLanguages = []; // List of obj {code, name}
-  @property({ type: Array }) toLanguages = []; // List of obj {code, name}
-  @property({ type: String }) prevSelectedLang = ''; // Tracks the previous selected language for the "To" dropdown
-  @property({ type: String }) disclaimerMessage = '';
-  @property({ type: Boolean }) userTranslationActive = false;
-  @property({ type: String }) detectedFromLang = '';
-  @property({ type: String }) detectedToLang = '';
-  @property({ type: Boolean }) loadingModel;
-  @property({ type: Object }) downloadProgress = {loaded: 0, total: 0}; // bytes
-  @property({ type: Boolean }) sourceLanguageSupported = true;
-  @property({ type: Array }) recentToLanguages = loadRecentLanguages(); // Codes of recently chosen "To" languages, most recent first
+  @property({ type: Array }) accessor fromLanguages = []; // List of obj {code, name}
+  @property({ type: Array }) accessor toLanguages = []; // List of obj {code, name}
+  @property({ type: String }) accessor prevSelectedLang = ''; // Tracks the previous selected language for the "To" dropdown
+  @property({ type: String }) accessor disclaimerMessage = '';
+  @property({ type: Boolean }) accessor userTranslationActive = false;
+  @property({ type: String }) accessor detectedFromLang = '';
+  @property({ type: String }) accessor detectedToLang = '';
+  @property({ type: Boolean }) accessor loadingModel;
+  @property({ type: Object }) accessor downloadProgress = {loaded: 0, total: 0}; // bytes
+  @property({ type: Boolean }) accessor sourceLanguageSupported = true;
+  @property({ type: Array }) accessor recentToLanguages = loadRecentLanguages(); // Codes of recently chosen "To" languages, most recent first
 
-  @query('#lang-from') langFromDropdown;
-  @query('#lang-to') langToDropdown;
+  @query('#lang-from') accessor langFromDropdown;
+  @query('#lang-to') accessor langToDropdown;
 
   static styles = css`
     .disclaimer {

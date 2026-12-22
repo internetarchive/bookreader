@@ -356,25 +356,25 @@ export function* treeWalkRange(range, filter = 'text+element') {
 @customElement('br-menu-option')
 export class BRSelectMenuOption extends LitElement {
   @property({type: String})
-  icon = '';
+  accessor icon = '';
 
   @property({type: String})
-  label = '';
+  accessor label = '';
 
   /** @type {string | null} */
   temporaryText = null;
 
   @property({type: Number, attribute: 'temporary-text-duration'})
-  temporaryTextDuration = 1200;
+  accessor temporaryTextDuration = 1200;
 
   @property({type: String, attribute: 'aria-label'})
-  ariaLabel = '';
+  accessor ariaLabel = '';
 
   @property({type: Boolean, attribute: 'live-label'})
-  liveLabel = false;
+  accessor liveLabel = false;
 
   @property({type: Boolean})
-  temporaryTextVisible = false;
+  accessor temporaryTextVisible = false;
 
   /** @type {number | null} */
   temporaryTextTimeoutId = null;
@@ -474,11 +474,11 @@ class BRSelectMenu extends LitElement {
 
   /** @type {boolean} */
   @property({type: Boolean, reflect: true})
-  showExtended = false;
+  accessor showExtended = false;
 
   /** @type {BRSelectMenuOption | null} */
   @query('#br-select-copy-link-option')
-  copyLinkOption;
+  accessor copyLinkOption;
 
   /** @type {import('../plugins/plugin.annotations.js').BookReaderTextSelectionMenuOptions[]} */
   primaryOptions = [];
@@ -486,13 +486,13 @@ class BRSelectMenu extends LitElement {
   secondaryOptions = [];
 
   @property({type: Boolean, reflect: true})
-  open = false;
+  accessor open = false;
 
   @property({type: Boolean})
-  copyLinkToHighlightEnabled = true;
+  accessor copyLinkToHighlightEnabled = true;
 
   @property({type: Boolean, reflect: true})
-  highlightAnnotationEnabled = true;
+  accessor highlightAnnotationEnabled = true;
 
   /**
    * @param {import('../BookReader.js').default} br
