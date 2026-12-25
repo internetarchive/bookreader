@@ -1419,6 +1419,8 @@ BookReader.prototype.switchMode = function(
   this.fader?.changeScrollElement(this.activeMode.scrollContainer);
   this.updateChromeAutoHiding();
 
+  this._components.navbar.updatePageButtonLabels();
+
   if (!(this.suppressFragmentChange || suppressFragmentChange)) {
     this.trigger(BookReader.eventNames.fragmentChange);
   }
@@ -1907,8 +1909,6 @@ BookReader.prototype.initUIStrings = function() {
     '.info': 'About this book',
     '.full': 'Go fullscreen',
     '.toggle_slider': 'Toggle page controls',
-    '.book_left': 'Flip left',
-    '.book_right': 'Flip right',
     '.play': 'Play',
     '.pause': 'Pause',
     '.book_top': 'First page',
