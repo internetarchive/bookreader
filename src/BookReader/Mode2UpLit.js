@@ -201,13 +201,14 @@ export class Mode2UpLit extends LitElement {
   }
 
   zoomIn() {
+    this.autoFit = 'none';
     this.scale *= this.ZOOM_FACTOR;
   }
 
   zoomOut() {
+    this.autoFit = 'none';
     this.scale *= 1 / this.ZOOM_FACTOR;
   }
-
   /********************************************/
   /************** INTERNAL STUFF **************/
   /********************************************/

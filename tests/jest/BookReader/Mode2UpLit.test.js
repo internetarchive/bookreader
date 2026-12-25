@@ -187,4 +187,22 @@ describe("computePositions", () => {
 
     expect(mode.computePositions(book.getPage(-1), null)).toEqual(RIGHT_COVER_EXPECTED);
   });
+  
+describe("zoomIn / zoomOut", () => {
+  test("a manual zoom turns off autoFit", () => {
+    const br = make_dummy_br({ data: SAMPLE_DATA });
+    const book = new BookModel(br);
+    const mode = new Mode2UpLit(book, br);
+    mode.scale = 1;
+
+    mode.zoomIn();
+    expect(mode.autoFit).toEqual("none");
+    expect(mode.scale).toBeGreaterThan(1);
+
+    mode.autoFit = "auto";
+    mode.zoomOut();
+    expect(mode.autoFit).toEqual("none");
+  });
+});
+
 });
