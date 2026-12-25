@@ -99,6 +99,8 @@ export class IaBookReader extends LitElement {
     this._sharedObserverHandler = { handleResize: this.handleResize.bind(this) };
     this._brWidth = 0;
     this._brHeight = 0;
+    /** @type {HTMLElement | undefined} Header wrapper being observed for size changes */
+    this._observedHeader = undefined;
     this.shortcutOrder = [
       /**
        * sets exit FS button (`this.fullscreenBranding`)
@@ -165,17 +167,16 @@ export class IaBookReader extends LitElement {
 
   loadSharedObserver() {
     this.unloadSharedObserver();
-    this.sharedObserver?.addObserver({
-      target: this.mainBRContainer,
-      handler: this._sharedObserverHandler,
-    });
+    this._observedHeader = this.headerWrapper;
+    for (const target of [this.mainBRContainer, this._observedHeader].filter(Boolean)) {
+      this.sharedObserver?.addObserver({ target, handler: this._sharedObserverHandler });
+    }
   }
 
   unloadSharedObserver() {
-    this.sharedObserver?.removeObserver({
-      target: this.mainBRContainer,
-      handler: this._sharedObserverHandler,
-    });
+    for (const target of [this.mainBRContainer, this._observedHeader]) {
+      this.sharedObserver?.removeObserver({ target, handler: this._sharedObserverHandler });
+    }
   }
 
   /**
@@ -187,6 +188,11 @@ export class IaBookReader extends LitElement {
    * @param { target: HTMLElement, contentRect: DOMRectReadOnly } entry
    */
   handleResize({ contentRect, target }) {
+    if (this._observedHeader && target === this._observedHeader) {
+      this.refreshHeaderHeight();
+      return;
+    }
+
     const startBrWidth = this._brWidth;
     const startBrHeight = this._brHeight;
     const { animating } = this.bookreader;
@@ -207,6 +213,19 @@ export class IaBookReader extends LitElement {
     if (!animating && (widthChange || heightChange)) {
       this.bookreader?.resize();
     }
+  }
+
+  /**
+   * iaux-item-navigator pins its header slot to the header's height as of its
+   * last render, so it must re-render whenever the header (eg the loan bar)
+   * changes height, including when it's taken out of flow to overlay the book.
+   */
+  async refreshHeaderHeight() {
+    const navigator = this.shadowRoot?.querySelector('iaux-item-navigator');
+    if (!navigator) return;
+    navigator.requestUpdate();
+    await navigator.updateComplete;
+    this.bookreader?.resize();
   }
 
   /**
@@ -340,6 +359,11 @@ export class IaBookReader extends LitElement {
     this.addMenuShortcut('search');
     this.addMenuShortcut('volumes');
     this.updateMenuContents();
+  }
+
+  /** Wrapper around the header slot (eg the loan bar); must match render() */
+  get headerWrapper() {
+    return this.shadowRoot?.querySelector('iaux-item-navigator > div[slot="header"]');
   }
 
   /** gets element that houses the bookreader in light dom */
@@ -493,6 +517,19 @@ export class IaBookReader extends LitElement {
   }
 
   /**
+   * Whether an event came from book UI, rather than from the header slot.
+   * The header holds page chrome such as the loan bar (ia-book-actions), so
+   * using it is not reading the book.
+   *
+   * @param {Event} ev
+   * @returns {boolean}
+   */
+  isBookUiEvent(ev) {
+    const header = this.headerWrapper;
+    return !header || !ev.composedPath().includes(header);
+  }
+
+  /**
    * Core bookreader event handler registry
    *
    * NOTE: we are trying to keep bookreader's instance in scope
@@ -501,7 +538,7 @@ export class IaBookReader extends LitElement {
   _bindEventListeners() {
     window.addEventListener('BookReader:PostInit', /** @param {CustomEvent} e */ (e) => {
       this.bookreader = e.detail.props;
-      this.bookreader.shell = this;
+      this.bookreader.initShell(this);
       this.bookReaderLoaded = true;
       this.bookReaderCannotLoad = false;
       this.loaded = true;
@@ -575,6 +612,7 @@ export class IaBookReader extends LitElement {
   render() {
     return html`
       <iaux-item-navigator
+        exportparts="minimized-menu"
         ?viewportInFullscreen=${this.fullscreen}
         .basehost=${this.baseHost}
         .item=${this.item}

@@ -189,6 +189,41 @@ describe('`BookReader.prototype.jumpToIndex`', () => {
     br.jumpToIndex(3, { noAnimate: true });
     expect(br._modes.mode2Up.jumpToIndex.callCount).toBe(0);
   });
+
+  describe('unviewables range ending on the left page of a spread', () => {
+    const data = [
+      [
+        { index: 0, viewable: true },
+      ],
+      [
+        { index: 1, viewable: true },
+        { index: 2, viewable: false },
+      ],
+      [
+        { index: 3, viewable: false },
+        { index: 4, viewable: true },
+      ],
+      [
+        { index: 5, viewable: true },
+      ],
+    ];
+
+    test('flipping forward from the start of the range goes to the spread ending it', () => {
+      const br = makeFakeBr({ data });
+      br.displayedIndices = [1, 2];
+      br.firstIndex = 1;
+      br.jumpToIndex('next', { noAnimate: true });
+      expect(br._modes.mode2Up.jumpToIndex.callCount).toBe(1);
+      expect(br._modes.mode2Up.jumpToIndex.args[0][0]).toBe(4);
+    });
+
+    test('jumping to the viewable page of that spread goes there', () => {
+      const br = makeFakeBr({ data });
+      br.jumpToIndex(4, { noAnimate: true });
+      expect(br._modes.mode2Up.jumpToIndex.callCount).toBe(1);
+      expect(br._modes.mode2Up.jumpToIndex.args[0][0]).toBe(4);
+    });
+  });
 });
 
 /**

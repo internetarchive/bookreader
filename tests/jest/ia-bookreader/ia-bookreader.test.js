@@ -74,6 +74,7 @@ describe('<ia-bookreader>', () => {
       test('Listens for Global Event @BookReader:PostInit', async () => {
         const brStub = {
           resize: sinon.fake(),
+          initShell: sinon.fake(),
           currentIndex: sinon.fake(),
           jumpToIndex: sinon.fake(),
           options: { enableMultipleBooks: false }, // for multipleBooks
@@ -97,6 +98,8 @@ describe('<ia-bookreader>', () => {
 
         expect(el.loaded).toEqual(true);
         expect(el.bookreader).toEqual(brStub); // sets bookreader
+        // calledWith, not calledOnceWith: elements from earlier tests keep their window listeners
+        expect(brStub.initShell.calledWith(el)).toBe(true);
         expect(el.bookReaderLoaded).toBeTruthy();
         expect(el.bookReaderCannotLoad).toBeFalsy();
         expect(el.loadSharedObserver.callCount).toEqual(1);
@@ -502,6 +505,53 @@ describe('<ia-bookreader>', () => {
       await elementUpdated(el);
 
       expect(el.manageFullScreenBehavior.callCount).toEqual(1);
+    });
+  });
+  describe('isBookUiEvent', () => {
+    /**
+     * @param {HTMLElement} el the <ia-bookreader>
+     * @param {HTMLElement} source element the event starts from
+     */
+    function isBookUiEventFrom(el, source) {
+      let result;
+      el.addEventListener('pointerdown', (ev) => { result = el.isBookUiEvent(ev); }, { capture: true, once: true });
+      source.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+      return result;
+    }
+
+    test('is false for the header slot, which holds the loan bar', async () => {
+      const el = fixtureSync(container());
+      const loanBar = document.createElement('div');
+      loanBar.slot = 'header';
+      el.appendChild(loanBar);
+      await elementUpdated(el);
+
+      expect(isBookUiEventFrom(el, loanBar)).toBe(false);
+    });
+
+    test('is false for the header slot when forwarded through another shadow root', async () => {
+      // Mirrors petabox's <ia-book-theater>, which re-slots its own header into <ia-bookreader>'s.
+      const theater = fixtureSync(html`<div><button slot="header">Return now</button></div>`);
+      theater.attachShadow({ mode: 'open' }).innerHTML = `
+        <ia-bookreader>
+          <div slot="header"><slot name="header"></slot></div>
+        </ia-bookreader>`;
+      const el = theater.shadowRoot.querySelector('ia-bookreader');
+      Object.assign(el, {
+        item: { metadata: { identifier: 'foo' } },
+        sharedObserver: new SharedResizeObserver(),
+        modal: new ModalManager(),
+      });
+      await elementUpdated(el);
+
+      expect(isBookUiEventFrom(el, theater.querySelector('button'))).toBe(false);
+    });
+
+    test('is true for the book in the main slot', async () => {
+      const el = fixtureSync(container());
+      await elementUpdated(el);
+
+      expect(isBookUiEventFrom(el, el.querySelector('#BookReader'))).toBe(true);
     });
   });
   describe('Handles Restricted Books', () => {

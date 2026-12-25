@@ -1,3 +1,22 @@
+# 5.0.0-124
+- Feature: Auto-hide BookReader chrome when in full screen @cdrini
+
+# 5.0.0-123
+- Fix: Read Aloud media controls, clicks and page turns now count as user activity, so browse loans auto-renew @cdrini
+- Fix: Read Aloud works when BookReader is inside a shadow root, and no longer throws on Safari's setPositionState error @iauxagent
+
+# 5.0.0-122
+- Feature: Translate shows the model download progress, size and a Cancel button instead of a spinner @cdrini
+- Feature: Translate defaults to the last used or browser language, and lists recently used languages at the top @cdrini
+- Alpha: New "Highlight and annotate" experiment for creating private highlights and annotations @schu96
+- Fix: Translating to Korean/Japanese/Chinese timing out @cdrini
+- Fix: Translation stopped showing its spinner too early for language pairs without English (e.g. fr → de) @cdrini
+- Fix: Infinite recursion when flipping into a 2up spread that ends an unviewable range on its left page @cdrini
+- Fix: Experiment plugins now load with `import()` so they work in the ESM build @jbuckner
+- Fix: Exclude iOS joke voices from ReadAloud @cdrini
+- Dev: Fix e2e tests hanging on Chrome 158; cap e2e job at 15 minutes @cdrini
+- Dev: Update build, dev, and test dependencies @cdrini
+
 # 5.0.0-121
 - Fix: Copy link to highlight now only includes page number and text parameters @cdrini
 

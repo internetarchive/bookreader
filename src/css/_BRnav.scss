@@ -3,6 +3,12 @@
  */
 @use "sass:math";
 
+@property --br-fade-progress {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
 @mixin pseudoElementLayer {
   content: "";
   top: 0;
@@ -14,8 +20,6 @@
 }
 
 @mixin brNavDark {
-  @include brDarkControls;
-
   .BRpager {
     background-color: $brColorDarkBorder;
     .ui-slider-handle {
@@ -65,16 +69,19 @@
   to { opacity: 1; translate: 0 0; }
 }
 
+ 
+
 .BRfooter {
   position: absolute;
   bottom: 0;
   left: 0;
-  width: 100%;
+  right: 0;
 
   display: flex;
   flex-direction: column;
   /* important so it overlays over the book pages when showing */
   z-index: 3;
+  transition: opacity 0.15s ease-out, translate 0.15s ease-out;
 
   button {
     width: 30px;
@@ -97,106 +104,81 @@
   }
 }
 
-.BRReadAloudToolbar {
-  $toolbarHeight: $brNavHeightMobile;
-  display: flex;
-  justify-content: center;
-  margin: 5px;
-  padding: 0 math.div($brNavHeightMobile, 4);
-  border-radius: 4px;
-  align-self: center;
-  height: $toolbarHeight;
-  animation: fadeUp .2s;
+ia-bookreader::part(minimized-menu) {
+  transition: opacity 0.15s ease-out, translate 0.15s ease-out;
+}
 
-  // Default
-  @include brNavDark;
+// The faded chrome is translated out of view; unlike hidden, clip stops the browser
+// scrolling the book to reveal it when it takes keyboard focus
+.BRautoHidingChrome .BookReader {
+  overflow: clip;
+}
 
-  &--controls {
-    display: flex;
+// While the chrome auto-hides, ia-bookreader's header (eg the archive.org lending bar)
+// overlays the book so it can fade with the rest of the chrome. Out of flow, it no
+// longer takes height from the book.
+.BRautoHidingChrome ia-bookreader > [slot="header"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2; // above iaux-item-navigator's #reader (z-index: 1)
+  transition: opacity 0.15s ease-out, translate 0.15s ease-out;
+  background: none;
+  // Only the floating bar itself is clickable, not the space around it
+  pointer-events: none;
+
+  > ia-book-actions {
+    width: fit-content;
+    max-width: calc(100% - 16px);
+    margin: 4px auto 0;
+    padding: 3px 12px;
+    border-radius: 6px;
+    // Same as the footer controls
+    @include brDarkControls;
+    pointer-events: auto;
   }
-  &--controls > * {
-    height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .BRfooter,
+  .BRautoHidingChrome ia-bookreader > [slot="header"],
+  ia-bookreader::part(minimized-menu) {
+    transition: opacity 0.15s ease-out;
   }
+}
 
-  .BRToolbarButton {
-    .icon {
-      width: $toolbarHeight;
-      height: $toolbarHeight;
-      box-sizing: border-box;
-    }
-
-    &.jumpForward .icon, &.jumpBackward .icon { padding: 9px; }
-  }
-
-  button {
-    padding: 0;
-    margin: 0;
-    border: 0px none;
-    box-sizing: border-box;
-    background: transparent none repeat scroll 0% 0%;
-    display: block;
-  }
-
-  .playback-rate-container {
-    width: $toolbarHeight;
-    height: $toolbarHeight;
-    position: relative;
-
-    .icon {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      padding: 6px;
-      box-sizing: border-box;
-      padding-bottom: 1em;
-    }
-
-    select {
-      cursor: pointer;
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 0;
-      width: 100%;
-      font-size: 0.8em;
-      -moz-appearance: none;
-      -webkit-appearance: none;
-      appearance: none;
-      border: 0;
-      text-align: center;
-      text-align-last: center; /* Chrome */
-      padding-top: 60%;
-      padding-left: 10%;
-      padding-right: 10%;
-      color: #333;
-      background: transparent;
-
-      /* IE */
-      &::-ms-expand { display: none; }
-    }
+.BRfaded {
+  .BRnav:not(:has(:focus-visible)), ia-bookreader::part(minimized-menu) {
+    opacity: var(--br-fade-progress, 0);
+    pointer-events: none;
   }
 
-  button:hover, .playback-rate-container:hover {
-    background: rgba(50, 50, 50, 0.2);
+  .BRfooter:not(:has(:focus-visible)) {
+    translate: 0 calc((1 - var(--br-fade-progress, 0)) * 100%);
+  }
+
+  ia-bookreader::part(minimized-menu) {
+    translate: 0 calc((1 - var(--br-fade-progress, 0)) * -30px);
+  }
+
+  ia-bookreader > [slot="header"]:not(:has(:focus-visible)) {
+    opacity: var(--br-fade-progress, 0);
+    pointer-events: none;
+    translate: 0 calc((1 - var(--br-fade-progress, 0)) * -100%);
   }
 }
 
 .BRnav {
   box-sizing: border-box;
   height: $brNavHeightDesktop;
-  padding-top: 0;
   overflow: visible;
 
   display: block;
   display: flex;
   flex-direction: row;
-  border-top: 1px solid $controlsBorder;
 
   /* Theming */
-
-  // Default
   @include brNavDark;
 
   /* Full mobile styles */
@@ -358,16 +340,21 @@
   box-sizing: content-box;
 }
 
+$dockedHeight: 16px;
 .BRnavMobile.docked {
-  height: 0px;
+  --br-docked-height: #{$dockedHeight};
+  height: var(--br-docked-height, $dockedHeight);
   border: none;
+  mask-image: linear-gradient(to bottom, transparent calc(var(--br-docked-height) - 4px), black calc(var(--br-docked-height) - 4px));
+  margin-top: calc(0px - var(--br-docked-height) + 4px);
+
   .BRcontrols .scrubber .BRpager.ui-slider {
-    top: -1px;
+    top: 0;
   }
 
   .ui-slider,
   .ui-slider-range {
-    height: 2px;
+    height: var(--br-docked-height, $dockedHeight);
     border-radius: 0px;
   }
 

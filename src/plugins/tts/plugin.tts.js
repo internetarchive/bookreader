@@ -72,6 +72,10 @@ export class TtsPlugin extends BookReaderPlugin {
           festivalUrl: applyVariables(this.options.remoteTtsUrl, this.br.options.vars),
         } : {}),
       });
+      // Media session controls (lock screen, notification shade, headset buttons)
+      // have no DOM presence, so BookReader's own listeners cannot see them.
+      // Bound here, with the engine, so a re-init does not bind it again.
+      this.ttsEngine.events.on('mediaSessionAction', () => this.br._signalUserAction());
     }
   }
 
@@ -350,7 +354,9 @@ export class TtsPlugin extends BookReaderPlugin {
     // It behaves weird if used in thumb mode
     if (this.br.constModeThumb == this.br.mode) return;
 
-    const highlightRect = $(`.pagediv${chunk.leafIndex} .ttsHiliteLayer rect`).last()?.[0];
+    // br.$ searches inside the BookReader element, so it also works when BookReader is in a shadow root
+    const highlightRect = this.br.$(`.pagediv${chunk.leafIndex} .ttsHiliteLayer rect`).last()?.[0];
+    if (!highlightRect) return;
     this.br.scrollIntoView(highlightRect, {
       block: 'center',
       inline: 'center',

@@ -81,10 +81,12 @@ describe('Plugin: Search', () => {
     expect(triggeredEvents()).toContain(`${namespace}SearchStarted`);
   });
 
-  test('SearchStarted event fires and should go to first result', () => {
+  test('SearchStarted event fires and should go to first result', async () => {
+    br.plugins.search.jumpToMatch = jest.fn();
     br.init();
-    br.search('foo', { goToFirstResult: true});
+    await br.search('foo', { goToFirstResult: true});
     expect(br.plugins.search.options.goToFirstResult).toBeTruthy();
+    expect(br.plugins.search.jumpToMatch).toHaveBeenCalledWith(0);
   });
 
   test('SearchCallback event fires when AJAX search returns results', async () => {
@@ -170,5 +172,18 @@ describe('jumpToMatch', () => {
 
     expect(fakeBr.jumpToIndex).not.toHaveBeenCalled();
     expect(fakeBr.scrollIntoView).toHaveBeenCalled();
+  });
+
+  test('does not scroll if the match boxes never render', async () => {
+    jest.useFakeTimers();
+    document.body.innerHTML = '';
+    const { fakeBr, fakePlugin } = makeFake({ displayed: true });
+
+    const promise = SearchPlugin.prototype.jumpToMatch.call(fakePlugin, 0);
+    await jest.advanceTimersByTimeAsync(1000);
+    await promise;
+
+    expect(fakeBr.scrollIntoView).not.toHaveBeenCalled();
+    jest.useRealTimers();
   });
 });

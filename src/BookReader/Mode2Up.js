@@ -9,6 +9,10 @@ import { ModeAbstract } from './ModeAbstract.js';
 export class Mode2Up extends ModeAbstract {
   name = '2up';
 
+  get scrollContainer() {
+    return this.mode2UpLit;
+  }
+
   /**
    * @param {BookReader} br
    * @param {BookModel} bookModel
@@ -89,6 +93,11 @@ export class Mode2Up extends ModeAbstract {
   parsePageSpecifier(indexOrDirection) {
     const isRTL = this.book.pageProgression == 'rl';
     const nextSpread = this.mode2UpLit.parseNextSpread(indexOrDirection);
+    // A spread whose left page is mid-way through an unviewables range must resolve to
+    // its other page, or BookReader.jumpToIndex would redirect back into this spread forever.
+    if (nextSpread?.left?.isConsecutiveUnviewable && nextSpread.right) {
+      return nextSpread.right;
+    }
     const nextLeftIndex = nextSpread?.left?.index ?? (isRTL ? -1 : this.book.getNumLeafs());
     return this.book.getPage(nextLeftIndex);
   }

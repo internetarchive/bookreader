@@ -43,6 +43,7 @@ import { ModeThumb } from './BookReader/ModeThumb.js';
 import { ImageCache } from './BookReader/ImageCache.js';
 import { PageContainer } from './BookReader/PageContainer.js';
 import { NAMED_REDUCE_SETS } from './BookReader/ReduceSet.js';
+import {ChromeFader} from './util/ChromeFader.js';
 
 /**
  * BookReader
@@ -105,6 +106,8 @@ BookReader.constModeThumb = 3;
 // Although this can actualy have any BookReaderPlugin subclass as value, we
 // hardcode the known plugins here for type checking
 BookReader.PLUGINS = {
+  /** @type {typeof import ('./plugins/plugin.annotations.js').AnnotationsPlugin | null} */
+  annotations: null,
   /** @type {typeof import('./plugins/plugin.archive_analytics.js').ArchiveAnalyticsPlugin | null}*/
   archiveAnalytics: null,
   /** @type {typeof import('./plugins/plugin.autoplay.js').AutoplayPlugin | null}*/
@@ -168,6 +171,14 @@ BookReader.prototype.setup = function(options) {
 
   /** @type {import('@/src/ia-bookreader/ia-bookreader.js').IaBookReader} */
   this.shell;
+  /** @type {HTMLElement} element the userAction listeners are bound to */
+  this._userActionTarget = null;
+  /** @type {(ev: Event) => void} */
+  this._onUserAction = null;
+  /** @type {number} `performance.now()` of the last userAction signal from patron input */
+  this._lastInputSignalAt = -Infinity;
+  /** @type {number} `performance.now()` of the last userAction signal from a page change */
+  this._lastPageChangeSignalAt = -Infinity;
 
   // Base server used by some api calls
   /** @deprecated */
@@ -184,6 +195,7 @@ BookReader.prototype.setup = function(options) {
 
   // Construct the usual plugins first to get type hints
   this.plugins = {
+    annotations: BookReader.PLUGINS.annotations ? new BookReader.PLUGINS.annotations(this) : null,
     archiveAnalytics: BookReader.PLUGINS.archiveAnalytics ? new BookReader.PLUGINS.archiveAnalytics(this) : null,
     autoplay: BookReader.PLUGINS.autoplay ? new BookReader.PLUGINS.autoplay(this) : null,
     chapters: BookReader.PLUGINS.chapters ? new BookReader.PLUGINS.chapters(this) : null,
@@ -395,11 +407,25 @@ BookReader.prototype.initializePlugin = function(pluginName) {
 
   try {
     plugin.init();
+    plugin.initialized = true;
+    this.trigger(BookReader.eventNames.PluginInit, { pluginName, plugin });
   } catch (e) {
     console.error(`Error initializing plugin ${pluginName} outside of regular cycle`, e);
     throw e;
   }
 };
+
+BookReader.prototype.waitForPluginInit = async function(pluginName) {
+  if (pluginName in this.plugins) return this.plugins[pluginName];
+
+  await new Promise(res => {
+    this.br.on(BookReader.eventNames.PluginInit, (ev, evData) => {
+      if (evData.pluginName != 'textSelection') return;
+      res();
+    });
+  });
+};
+
 /**
  * Get all the HTML Elements that are being/can be rendered.
  * Includes cached elements which might be rendered again.
@@ -708,6 +734,7 @@ BookReader.prototype.init = function() {
     plugin._bindNavigationHandlers();
   }
   this.setupKeyListeners();
+  this._setupUserActionListeners();
 
   this.lastScroll = (new Date().getTime());
   this.refs.$brContainer.on('scroll', this, function(e) {
@@ -745,11 +772,20 @@ BookReader.prototype.init = function() {
   for (const [pluginName, plugin] of Object.entries(this.plugins)) {
     try {
       plugin.init();
+      plugin.initialized = true;
+      this.trigger(BookReader.eventNames.PluginInit, { pluginName, plugin });
     }
     catch (e) {
       console.error(`Error initializing plugin ${pluginName}`, e);
     }
   }
+
+  // init() can run again on the same instance (eg archive.org re-inits after a loan renewal)
+  this.fader?.detach();
+  this.fader = new ChromeFader(this.activeMode.scrollContainer);
+  this.fader.clickableContentSelector = '.BRpageFlipping, br-leaf-edges';
+  this.fader.ignorePointerLeaveOnSelector = 'br-select-menu';
+  this.updateChromeAutoHiding();
 
   this.init.initComplete = true;
   this.trigger(BookReader.eventNames.PostInit);
@@ -823,6 +859,86 @@ BookReader.prototype.resize = function() {
     this._modes.mode2Up.resizePageView();
   }
   this.trigger(BookReader.eventNames.resize);
+};
+
+/**
+ * Registers the UI wrapping BookReader (e.g. `<ia-bookreader>`), which hosts book
+ * UI of its own — side menus, panels — outside BookReader's own element.
+ *
+ * @param {import('@/src/ia-bookreader/ia-bookreader.js').IaBookReader} shell
+ */
+BookReader.prototype.initShell = function (shell) {
+  this.shell = shell;
+  // Only the shell sees interactions with both its UI and BookReader's own.
+  this._setupUserActionListeners(shell);
+};
+
+/** Minimum gap between userAction signals, in ms. */
+BookReader.USER_ACTION_THROTTLE_MS = 1000;
+
+/**
+ * Signals that the patron is actively using the book, at most once per
+ * `USER_ACTION_THROTTLE_MS`. Holding a key or scrolling would otherwise signal
+ * many times a second, and each signal costs consumers work (ia-book-actions
+ * reads and writes IndexedDB).
+ *
+ * Patron input and page changes have separate windows. A page change is
+ * throttled by both, so the page turn a click causes adds no second signal.
+ * Input is throttled only by input, so a page change BookReader makes on its
+ * own (e.g. the jump to a deep-linked page just after init) cannot swallow
+ * the patron's next click.
+ *
+ * @protected also used by plugins whose input BookReader cannot see (tts)
+ * @param {object} [options]
+ * @param {boolean} [options.fromPageChange] the signal comes from a page change,
+ * not directly from patron input
+ */
+BookReader.prototype._signalUserAction = function ({ fromPageChange = false } = {}) {
+  // Signals from init() itself are not the patron's (ia-book-actions ignores
+  // them), so they must not use up a window.
+  if (this.init.initComplete) {
+    // Monotonic, unlike Date.now(), so a clock change cannot stall the signal.
+    const now = performance.now();
+    const last = fromPageChange
+      ? Math.max(this._lastInputSignalAt, this._lastPageChangeSignalAt)
+      : this._lastInputSignalAt;
+    if (now - last < BookReader.USER_ACTION_THROTTLE_MS) return;
+    if (fromPageChange) this._lastPageChangeSignalAt = now;
+    else this._lastInputSignalAt = now;
+  }
+  this.trigger(BookReader.eventNames.userAction);
+};
+
+/**
+ * Binds listeners that signal the patron is actively using the book.
+ *
+ * Consumers outside BookReader (e.g. ia-book-actions) use this to keep a loan
+ * from expiring while it is being read. The capture phase is required: several
+ * control handlers return `false`, which jQuery turns into `stopPropagation()`,
+ * so a bubbling listener would never see clicks on the navbar.
+ *
+ * @private
+ * @param {HTMLElement} [target] element to listen on; prefer the outermost one
+ * that holds book UI, since anything outside it is invisible to these listeners.
+ */
+BookReader.prototype._setupUserActionListeners = function (target = this.refs.$br[0]) {
+  if (!target || target === this._userActionTarget) return;
+
+  if (!this._onUserAction) {
+    this._onUserAction = (ev) => {
+      // e.g. the loan bar in <ia-bookreader>'s header, whose own buttons
+      // (Return now, Borrow) must not also renew the loan.
+      if (this.shell?.isBookUiEvent?.(ev) === false) return;
+      this._signalUserAction();
+    };
+  }
+  // `click` as well, for assistive tech that activates controls with a click
+  // alone; with an ordinary click, the throttle merges it into the pointerdown.
+  for (const eventName of ['pointerdown', 'keydown', 'click']) {
+    this._userActionTarget?.removeEventListener(eventName, this._onUserAction, { capture: true });
+    target.addEventListener(eventName, this._onUserAction, { capture: true });
+  }
+  this._userActionTarget = target;
 };
 
 /**
@@ -1017,6 +1133,33 @@ BookReader.prototype.zoom = function(direction) {
 };
 
 /**
+ * Whether the chrome should currently auto-hide. It always shows in thumbnail mode,
+ * which is for navigating rather than reading, and in 2up on touch-only devices,
+ * since a tap on a page there flips it. Fading relies on CSS `:has()`; without it the
+ * chrome would overlay the book permanently.
+ * @private
+ * @returns {boolean}
+ */
+BookReader.prototype.shouldAutoHideChrome = function() {
+  if (!this.fader || !this.isFullscreenActive) return false;
+  if (this.mode == this.constModeThumb) return false;
+  if (!window.CSS?.supports?.('selector(:has(a))')) return false;
+  return !(this.mode == this.constMode2up && window.matchMedia('(any-hover: none)').matches);
+};
+
+/**
+ * Attaches or detaches the chrome fader to match `shouldAutoHideChrome()`. While
+ * auto-hiding, the body gets `BRautoHidingChrome`, so the header can overlay the book.
+ * @private
+ */
+BookReader.prototype.updateChromeAutoHiding = function() {
+  const autoHide = this.shouldAutoHideChrome();
+  if (autoHide) this.fader.attach();
+  else this.fader?.detach();
+  $(document.body).toggleClass('BRautoHidingChrome', autoHide);
+};
+
+/**
  * Resizes the inner container to fit within the visible space to prevent
  * the top toolbar and bottom navbar from clipping the visible book
  *
@@ -1026,16 +1169,12 @@ BookReader.prototype.zoom = function(direction) {
  * So resize isn't perceived sharp/jerky
  */
 BookReader.prototype.resizeBRcontainer = function(animate) {
+  const top = this.getToolBarHeight();
+  const bottom = this.shouldAutoHideChrome() ? 0 : this.getFooterHeight();
   if (animate) {
-    this.refs.$brContainer.animate({
-      top: this.getToolBarHeight(),
-      bottom: this.getFooterHeight(),
-    }, this.constResizeAnimationDuration, 'linear');
+    this.refs.$brContainer.animate({ top, bottom }, this.constResizeAnimationDuration, 'linear');
   } else {
-    this.refs.$brContainer.css({
-      top: this.getToolBarHeight(),
-      bottom: this.getFooterHeight(),
-    });
+    this.refs.$brContainer.css({ top, bottom });
   }
 };
 
@@ -1256,7 +1395,9 @@ BookReader.prototype.switchMode = function(
     this.activeMode.unprepare?.();
   }
 
+  this.fader?.detach();
   this.mode = mode;
+  if (this.fader) this.resizeBRcontainer();
 
   // reinstate scale if moving from thumbnail view
   if (this.pageScale !== this.reduce) {
@@ -1275,6 +1416,8 @@ BookReader.prototype.switchMode = function(
   } else {
     this._modes.mode2Up.prepare();
   }
+  this.fader?.changeScrollElement(this.activeMode.scrollContainer);
+  this.updateChromeAutoHiding();
 
   if (!(this.suppressFragmentChange || suppressFragmentChange)) {
     this.trigger(BookReader.eventNames.fragmentChange);
@@ -1346,6 +1489,8 @@ BookReader.prototype.enterFullscreen = async function(bindKeyboardControls = tru
 
   this.isFullscreenActive = true;
 
+  this.updateChromeAutoHiding();
+
   // Change tooltip of fullscreen button
   this.$('.BRnav .BRicon.full').attr('title', 'Exit fullscreen');
   this.$('.BRnav .BRicon.full .BRtooltip').text('Exit fullscreen');
@@ -1393,6 +1538,8 @@ BookReader.prototype.exitFullScreen = async function () {
   }
 
   this.isFullscreenActive = false;
+
+  this.updateChromeAutoHiding();
 
   this.$('.BRnav .BRicon.full').attr('title', 'Go fullscreen');
   this.$('.BRnav .BRicon.full .BRtooltip').text('Go fullscreen');
@@ -1474,7 +1621,7 @@ BookReader.prototype.updateFirstIndex = function(
   this.trigger(BookReader.eventNames.pageChanged);
 
   // event to know if user is actively reading
-  this.trigger(BookReader.eventNames.userAction);
+  this._signalUserAction({ fromPageChange: true });
 };
 
 /**
@@ -2027,6 +2174,7 @@ BookReader.prototype.requestPage = async function(page) {
 
 /**
  * Helper to select within instance's elements
+ * @returns {JQuery<HTMLElement>}
  */
 BookReader.prototype.$ = function(selector) {
   return this.refs.$br.find(selector);
