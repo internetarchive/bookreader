@@ -1,4 +1,5 @@
 // @ts-check
+/* global BOOKREADER_PREBUILT */
 import { css, html, LitElement } from 'lit';
 import { BookReaderPlugin } from '../BookReaderPlugin.js';
 import { customElement, property, state } from 'lit/decorators.js';
@@ -161,6 +162,20 @@ export class ExperimentsPlugin extends BookReaderPlugin {
   async init() {
     if (!this.options.enabled) {
       return;
+    }
+
+    // By default import() fetches chunks from the folder of the running script.
+    // Sites like archive.org concatenate BookReader into a bundle elsewhere, so
+    // point it at BookReader's own folder, the parent of images/. Only done in
+    // the prebuilt BookReader/ files; anyone bundling BookReader themselves has
+    // their own chunk path.
+    const { imagesBaseURL } = this.br.options;
+    const imagesFolder = /(^|\/)images\/?$/;
+    if (typeof BOOKREADER_PREBUILT !== 'undefined' && imagesFolder.test(imagesBaseURL)) {
+      // Absolute, so it still works if the page's URL changes after load
+      const chunkRoot = new URL(imagesBaseURL.replace(imagesFolder, '$1') || './', document.baseURI);
+      // eslint-disable-next-line no-undef
+      __webpack_public_path__ = chunkRoot.href;
     }
 
     for (const experiment of this.allExperiments) {

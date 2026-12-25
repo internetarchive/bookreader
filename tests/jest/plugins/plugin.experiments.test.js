@@ -112,6 +112,42 @@ describe('loading a plugin for an experiment', () => {
   });
 });
 
+describe('where lazily loaded chunks come from', () => {
+  beforeEach(() => global.__webpack_public_path__ = '/bundles/');
+
+  afterEach(() => {
+    delete global.__webpack_public_path__;
+    delete global.BOOKREADER_PREBUILT;
+  });
+
+  test.each([
+    ['/BookReader/images/', 'http://localhost/BookReader/'],
+    ['/BookReader/images', 'http://localhost/BookReader/'],
+    ['../BookReader/images/', 'http://localhost/BookReader/'],
+    ['https://cdn.example.com/br/images/', 'https://cdn.example.com/br/'],
+  ])('the prebuilt files load them from the parent of %s', (imagesBaseURL, expected) => {
+    global.BOOKREADER_PREBUILT = true;
+    br.options.imagesBaseURL = imagesBaseURL;
+    plugin = createPlugin();
+
+    expect(global.__webpack_public_path__).toBe(expected);
+  });
+
+  test('the prebuilt files keep the default path for a custom images folder', () => {
+    global.BOOKREADER_PREBUILT = true;
+    br.options.imagesBaseURL = '/static/br-icons/';
+    plugin = createPlugin();
+
+    expect(global.__webpack_public_path__).toBe('/bundles/');
+  });
+
+  test('other builds keep their own chunk path', () => {
+    plugin = createPlugin();
+
+    expect(global.__webpack_public_path__).toBe('/bundles/');
+  });
+});
+
 describe('when loading the plugin fails', () => {
   test('stops the loading state, reports the error and stays disabled', async () => {
     mockLoadTranslate.mockImplementationOnce(() => { throw new Error('boom'); });

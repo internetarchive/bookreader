@@ -108,6 +108,9 @@ export default [
         $: 'jquery',
         jQuery: 'jquery',
       }),
+      new webpack.DefinePlugin({
+        BOOKREADER_PREBUILT: 'true',
+      }),
     ],
 
     output: {
