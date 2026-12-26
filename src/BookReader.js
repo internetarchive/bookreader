@@ -519,6 +519,10 @@ BookReader.prototype.initParams = function() {
     if ('undefined' != typeof(defaultParams.page)) {
       params.pageFound = true;
     }
+    // Unlike a mode in the URL, which the patron asked for
+    if (this._isMobileWidth() && defaultParams.mode === this.constMode2up) {
+      delete defaultParams.mode;
+    }
     this.extendParams(params, defaultParams);
   }
 
@@ -616,15 +620,24 @@ BookReader.prototype.readQueryString = function() {
 };
 
 /**
+ * Whether the window is narrow enough to default to scrolling (1up) instead of
+ * flipping pages (2up)
+ * @private
+ * @return {boolean}
+ */
+BookReader.prototype._isMobileWidth = function() {
+  const windowWidth = $(window).width();
+  return !!windowWidth && windowWidth <= this.onePageMinBreakpoint;
+};
+
+/**
  * Determines the initial mode for starting if a mode is not already
  * present in the params argument
  * @param {object} params
  * @return {1 | 2 | 3} the initial mode
  */
 BookReader.prototype.getInitialMode = function(params) {
-  // if mobile breakpoint, we always show this.constMode1up mode
-  const windowWidth = $(window).width();
-  const isMobile = windowWidth && windowWidth <= this.onePageMinBreakpoint;
+  const isMobile = this._isMobileWidth();
 
   let initialMode;
   if (params.mode) {
@@ -640,7 +653,7 @@ BookReader.prototype.getInitialMode = function(params) {
   }
 
   // override defaults mode via `options.defaults` metadata
-  if (this.options.defaults) {
+  if (this.options.defaults && !(isMobile && this.options.defaults === 'mode/2up')) {
     try {
       initialMode = _modeStringToNumber(this.options.defaults);
     } catch (e) {
@@ -1530,12 +1543,6 @@ BookReader.prototype.enterFullscreen = async function(bindKeyboardControls = tru
 BookReader.prototype.exitFullScreen = async function () {
   this.refs.$br.addClass('BRfullscreenAnimation');
   $(document).off('keyup', this._fullscreenCloseHandler);
-
-  const windowWidth = $(window).width();
-  const canShow2up = this.options.controls.twoPage.visible;
-  if (canShow2up && (windowWidth <= this.onePageMinBreakpoint)) {
-    this.switchMode(this.constMode2up);
-  }
 
   this.isFullscreenActive = false;
 

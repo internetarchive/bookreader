@@ -104,8 +104,16 @@
   }
 }
 
-ia-bookreader::part(minimized-menu) {
+ia-bookreader::part(minimized-menu),
+ia-bookreader::part(mobile-menu) {
   transition: opacity 0.15s ease-out, translate 0.15s ease-out;
+}
+
+// Fullscreen without auto-hiding (eg thumbnails): make room for the mobile menu,
+// since it would otherwise always cover the top of the book
+body:not(.BRautoHidingChrome) ia-bookreader[mobile-menu] .BookReader.fullscreenActive {
+  top: $brMobileMenuHeight;
+  height: calc(100% - #{$brMobileMenuHeight});
 }
 
 // The faded chrome is translated out of view; unlike hidden, clip stops the browser
@@ -140,16 +148,28 @@ ia-bookreader::part(minimized-menu) {
   }
 }
 
+.BRautoHidingChrome ia-bookreader[mobile-menu] > [slot="header"] {
+  // Below the mobile menu's bar...
+  top: $brMobileMenuHeight;
+}
+.BRautoHidingChrome ia-bookreader[mobile-menu]:not([mobile-menu=""]) > [slot="header"] {
+  // ... and out of the way of its open panel
+  visibility: hidden;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .BRfooter,
   .BRautoHidingChrome ia-bookreader > [slot="header"],
-  ia-bookreader::part(minimized-menu) {
+  ia-bookreader::part(minimized-menu),
+  ia-bookreader::part(mobile-menu) {
     transition: opacity 0.15s ease-out;
   }
 }
 
 .BRfaded {
-  .BRnav:not(:has(:focus-visible)), ia-bookreader::part(minimized-menu) {
+  .BRnav:not(:has(:focus-visible)),
+  ia-bookreader::part(minimized-menu),
+  ia-bookreader::part(mobile-menu) {
     opacity: var(--br-fade-progress, 0);
     pointer-events: none;
   }
@@ -158,7 +178,8 @@ ia-bookreader::part(minimized-menu) {
     translate: 0 calc((1 - var(--br-fade-progress, 0)) * 100%);
   }
 
-  ia-bookreader::part(minimized-menu) {
+  ia-bookreader::part(minimized-menu),
+  ia-bookreader::part(mobile-menu) {
     translate: 0 calc((1 - var(--br-fade-progress, 0)) * -30px);
   }
 

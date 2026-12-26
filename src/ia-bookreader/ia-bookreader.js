@@ -5,7 +5,7 @@
  * main slot.
  */
 
-import { LitElement, html, css } from 'lit';
+import { LitElement, html, css, nothing } from 'lit';
 
 // Loads the BookReader core (defines window.BookReader), so this is the one entrypoint
 import '../BookReader.js';
@@ -19,6 +19,7 @@ import VisualAdjustmentProvider from './visual-adjustments/visual-adjustments-pr
 import BookmarksProvider from '../plugins/bookmarks/bookmarks-provider.js';
 import SharingProvider from './sharing.js';
 import ViewableFilesProvider from './viewable-files.js';
+import './mobile-menu.js';
 import { sortBy } from '../BookReader/utils.js';
 /** @typedef {import('@/src/BookReader.js').default} BookReader */
 /** @typedef {import('@internetarchive/modal-manager').ModalManager} ModalManager */
@@ -45,6 +46,7 @@ export class IaBookReader extends LitElement {
       lendingStatus: { type: Object },
       menuProviders: { type: Object },
       fullscreenBranding: { type: Object },
+      mobileMenu: { type: String, reflect: true, attribute: 'mobile-menu' },
     };
   }
 
@@ -71,6 +73,12 @@ export class IaBookReader extends LitElement {
     this.menuShortcuts = [];
     this.menuContents = [];
     this.openMenuName = '';
+    /**
+     * Id of the menu open in the mobile menu, '' if none are. Null when the book is
+     * wide enough to use the side menu instead.
+     * @type {string | null}
+     */
+    this.mobileMenu = null;
 
     this.bookReaderCannotLoad = false;
     this.bookReaderLoaded = false;
@@ -200,6 +208,10 @@ export class IaBookReader extends LitElement {
     if (target === this.mainBRContainer) {
       this._brWidth = contentRect.width;
       this._brHeight = contentRect.height;
+      const isMobile = this._brWidth > 0 && !this.isWideEnoughToOpenMenu;
+      if (isMobile !== (this.mobileMenu !== null)) {
+        this.mobileMenu = isMobile ? '' : null;
+      }
     }
 
     if (!startBrWidth && this._brWidth) {
@@ -400,6 +412,12 @@ export class IaBookReader extends LitElement {
     }
 
     this.openMenuName = menuId;
+
+    if (this.mobileMenu !== null) {
+      const shouldClose = action === 'close' || (action === 'toggle' && this.mobileMenu === menuId);
+      this.mobileMenu = shouldClose ? '' : menuId;
+      return;
+    }
 
     if (action === 'open') {
       this.itemNav?.openShortcut(menuId);
@@ -610,6 +628,7 @@ export class IaBookReader extends LitElement {
   }
 
   render() {
+    const isMobile = this.mobileMenu !== null;
     return html`
       <iaux-item-navigator
         exportparts="minimized-menu"
@@ -620,14 +639,23 @@ export class IaBookReader extends LitElement {
         .loaded=${this.loaded}
         .sharedObserver=${this.sharedObserver}
         ?signedIn=${this.signedIn}
-        .menuShortcuts=${this.menuShortcuts}
-        .menuContents=${this.menuContents}
+        .menuShortcuts=${isMobile ? [] : this.menuShortcuts}
+        .menuContents=${isMobile ? [] : this.menuContents}
         .openMenu=${this.openMenuName}
       >
         <div slot="header">
           <slot name="header"></slot>
         </div>
         <div slot="main">
+          ${isMobile ? html`
+            <br-mobile-menu
+              part="mobile-menu"
+              .menus=${this.menuContents}
+              .shortcuts=${/* sorted in place, so copy for Lit to see changes */ [...this.menuShortcuts]}
+              .openMenu=${this.mobileMenu}
+              @openMenuChanged=${(ev) => this.mobileMenu = ev.detail.id}
+            ></br-mobile-menu>
+          ` : nothing}
           ${this.bookReaderCannotLoad ? this.placeholder : html`<slot name="main"></slot>`}
         </div>
       </iaux-item-navigator>
@@ -669,6 +697,26 @@ export class IaBookReader extends LitElement {
         display: flex;
         width: 100%;
         height: 100%;
+      }
+
+      :host([mobile-menu]) div[slot="main"] {
+        flex-direction: column;
+      }
+      :host([mobile-menu]) slot[name="main"] {
+        min-height: 0;
+      }
+
+      br-mobile-menu {
+        flex: none;
+        /* Above the book when it's fullscreen ($brZindexFullscreen) */
+        z-index: 2001;
+      }
+      /* Overlays the book, like the rest of the fullscreen chrome */
+      :host([fullscreen]) br-mobile-menu {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
       }
 
       slot {
