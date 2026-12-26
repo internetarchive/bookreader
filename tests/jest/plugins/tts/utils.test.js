@@ -15,6 +15,11 @@ describe('toISO6391', () => {
     expect(toISO6391('BIH')).toBe('bh');
   });
 
+  test('Traditional Chinese in the translation registry', () => {
+    expect(toISO6391('zh-Hant')).toBe('zh-hant');
+    expect(utils.toNativeName('zh-Hant')).toBe('繁體中文');
+  });
+
   test('ISO 639-2/B', () => {
     expect(toISO6391('BAQ')).toBe('eu');
     expect(toISO6391('chi')).toBe('zh');
