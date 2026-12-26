@@ -160,6 +160,37 @@ Let's use `icon-share` as an example.
     -  You can use the command `npm ls |grep icon-share` to confirm icon-share is now a link to your local directory
 5. You may now start a local server to see your changes by running command: `npm run serve-dev`
 
+### Updating translation models
+
+Run the sync script from the repository root with Python 3.10 or newer.
+Start by comparing [Mozilla's model index](https://mozilla.github.io/translations/model-registry/)
+with the [Internet Archive item](https://archive.org/details/mozilla-translate-models).
+The dry run fetches only the two JSON indexes.
+
+```sh
+python scripts/sync_translation_models.py --dry-run
+python scripts/sync_translation_models.py --output ../stage --pair es-en --pair en-ja
+```
+
+Use Mozilla's language pairs. Omit `--pair` to sync all desktop releases, which
+can take several GB. The script skips Android-only and nightly variants. When
+there are multiple releases it prefers desktop-specific and full-size models.
+It compares each model's size, SHA-256 and vocabulary layout against the
+published registry.
+
+The output is a **partial update**. `firefox_models/files/` contains the changed
+bundles, while `firefox_models/registry.json` retains references to unchanged
+files already on IA. The script decompresses the files and records their sizes
+and SHA-256 hashes. Rerun with the same arguments to reuse verified local files.
+
+Only maintainers with write access to the item should publish. Install the
+[internetarchive Python package](https://archive.org/developers/internetarchive/),
+run `ia configure`, then repeat the staging command with `--upload`. The script
+uploads the files first and checks the remote registry again before replacing it.
+It leaves older files in place.
+
+Run the offline tests with `python -m unittest discover -s tests -p 'test_*.py'`.
+
 ## Releases
 
 To version bump the repo and prepare a release, run `npm version major|minor|patch` (following [semver](https://semver.org/)), then (something like) `git push origin HEAD --tags`. It'll automatically update the version number where it appears, build the files, and ask you to update the CHANGELOG.

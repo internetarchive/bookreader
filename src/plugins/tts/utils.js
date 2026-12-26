@@ -5,6 +5,7 @@ import langs from 'iso-language-codes';
 // Handle odd one-off language pairs that might show up over time
 const specialLangs =  {
   "zh-hans": "中文 (Zhōngwén)",
+  "zh-hant": "繁體中文",
 };
 
 /**
