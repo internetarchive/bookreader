@@ -489,3 +489,29 @@ describe('requestPage', () => {
     expect(done).toBe(true);
   });
 });
+
+describe('initial mode', () => {
+  const MOBILE = 390;
+  const DESKTOP = 1200;
+  /** Initial mode for the given window width, `options.defaults`, and URL */
+  const initialMode = (width, defaults, fragment = '') => {
+    jest.spyOn($.fn, 'width').mockReturnValue(width);
+    const br = new BookReader({ defaults });
+    br.urlReadFragment = () => fragment;
+    return br.getInitialMode(br.initParams());
+  };
+  afterEach(() => jest.restoreAllMocks());
+
+  test.each([
+    ['mobile scrolls', MOBILE, null, '', 1],
+    ['mobile scrolls even if the book defaults to 2up', MOBILE, 'mode/2up', '', 1],
+    ['mobile respects a thumbnail default', MOBILE, 'mode/thumb', '', 3],
+    ['mobile respects a mode in the URL', MOBILE, 'mode/2up', 'mode/2up', 2],
+    ['desktop respects a 2up default', DESKTOP, 'mode/2up', '', 2],
+    ['desktop respects a 1up default', DESKTOP, 'mode/1up', '', 1],
+  ])('%s', (_, width, defaults, fragment, expected) => {
+    // `canSwitchToMode` needs pages to show 2up
+    jest.spyOn(BookReader.prototype, 'canSwitchToMode').mockReturnValue(true);
+    expect(initialMode(width, defaults, fragment)).toBe(expected);
+  });
+});

@@ -99,7 +99,8 @@ describe('BookReader.prototype.exitFullScreen', () => {
     br.resize = sinon.fake();
 
     await br.exitFullScreen();
-    expect(br.switchMode.callCount).toEqual(1);
+    // Stays in the mode the patron was reading in
+    expect(br.switchMode.callCount).toEqual(0);
     expect(br.updateBrClasses.callCount).toEqual(1);
     expect(br.trigger.callCount).toEqual(2); // fragmentChange, fullscreenToggled
     expect(br.resize.callCount).toEqual(1);

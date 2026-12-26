@@ -52,7 +52,7 @@ export class IABookSearchResults extends LitElement {
    * Provide immediate input focus if there aren't any results displayed
    */
   focusOnInputIfNecessary() {
-    if (this.results.length) {
+    if (this.results.length || this.queryInProgress) {
       return;
     }
     const searchInput = this.shadowRoot.querySelector('input[type=\'search\']');
@@ -80,7 +80,8 @@ export class IABookSearchResults extends LitElement {
       bubbles: true,
       composed: true,
       detail: {
-        query: this.query,
+        // Not `this.query`, which misses text pasted without the keyboard
+        query: input.value,
       },
     }));
   }
@@ -143,7 +144,7 @@ export class IABookSearchResults extends LitElement {
   get resultsSet() {
     return html`
     <nav aria-label="Search results">
-      <div>
+      <div part="count">
         ${this.resultsCount}
         <a
           href="#"
@@ -157,7 +158,7 @@ export class IABookSearchResults extends LitElement {
       <ul class="results">
         ${this.results.map(match => html`
             <li>
-              <button class="result-item" @click=${this.selectResult.bind(this, match)}>
+              <button part="result" class="result-item" @click=${this.selectResult.bind(this, match)}>
                 <span class="page-num">Page ${match.displayPageNumber}</span> — <span lang=${ifDefined(match.lang)}>${unsafeHTML(match.html)}</span>
               </button>
             </li>
@@ -186,21 +187,23 @@ export class IABookSearchResults extends LitElement {
     && (!this.queryInProgress && !this.results.length);
     return html`
       ${this.headerSection}
-      <form action="" method="get" @submit=${this.performSearch}>
+      <form part="form" action="" method="get" @submit=${this.performSearch}>
         ${this.searchMultipleControls}
         <input
           type="search"
           name="query"
           id="br-search-input"
+          part="input"
+          placeholder="Search inside this book"
           @keyup=${this.setQuery}
           @search=${this.setQuery}
           .value=${this.query}
         />
-        <label class="search-cta ${showSearchCTA ? '' : 'sr-only'}" for="br-search-input">
+        <label part="cta" class="search-cta ${showSearchCTA ? '' : 'sr-only'}" for="br-search-input">
           Please enter text to search for
         </label>
       </form>
-      <div class="results-container" aria-live="polite">
+      <div part="results" class="results-container" aria-live="polite">
         ${this.queryInProgress ? this.loadingIndicator : nothing}
         ${this.errorMessage ? this.setErrorMessage : nothing}
         ${this.results.length ? this.resultsSet : nothing}
@@ -308,6 +311,10 @@ export class IABookSearchResults extends LitElement {
         font: normal 1.6rem "Helvetica qNeue", Helvetica, Arial, sans-serif;
         border-radius: 1.5rem;
         background: transparent;
+      }
+      [type="search"]::placeholder {
+        color: var(--primaryTextColor);
+        opacity: .75;
       }
       [type="search"]:focus {
         outline: none;
