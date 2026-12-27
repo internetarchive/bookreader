@@ -373,7 +373,7 @@ export class PageModel {
     /** @type {boolean} */
     this.isViewable = book._getDataProp(index, 'viewable', true);
     /** @type {PageIndex} The first in the series of unviewable pages this is in. */
-    this.unviewablesStart = book._getDataProp(index, 'unviewablesStart') || null;
+    this.unviewablesStart = book._getDataProp(index, 'unviewablesStart', null);
     /**
      * Consecutive unviewable pages are pages in an unviewable "chunk" which are not the first
      * of that chunk.
@@ -510,18 +510,11 @@ export class PageModel {
   findPrev({ combineConsecutiveUnviewables = false } = {}) {
     if (this.index == 0) return undefined;
 
-    if (combineConsecutiveUnviewables) {
-      if (this.isConsecutiveUnviewable) {
-        return this.book.getPage(this.unviewablesStart);
-      } else {
-        // Recursively goes backward through the book
-        // TODO make a reverse iterator to make it look identical to findNext
-        const prev = new PageModel(this.book, this.index - 1);
-        return prev.isViewable ? prev : prev.findPrev({ combineConsecutiveUnviewables });
-      }
-    } else {
-      return new PageModel(this.book, this.index - 1);
+    const prev = new PageModel(this.book, this.index - 1);
+    if (combineConsecutiveUnviewables && prev.isConsecutiveUnviewable) {
+      return this.book.getPage(prev.unviewablesStart);
     }
+    return prev;
   }
 
   /**
