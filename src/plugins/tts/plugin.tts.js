@@ -70,7 +70,16 @@ export class TtsPlugin extends BookReaderPlugin {
         afterChunkPlay: this.sendChunkFinishedAnalyticsEvent.bind(this),
         ...(TTSEngine === FestivalTTSEngine ? {
           festivalUrl: applyVariables(this.options.remoteTtsUrl, this.br.options.vars),
-        } : {}),
+        } : {
+          mediaSessionAudioUrl: this.br.options.imagesBaseURL + '../silence.mp3',
+          mediaMetadata: {
+            title: this.br.bookTitle,
+            artist: this.br.options.metadata.find(m => m.label == 'Author')?.value,
+            artwork: this.br.options.thumbnail
+              ? [{ src: this.br.options.thumbnail, type: 'image/jpg' }]
+              : [],
+          },
+        }),
       });
       // Media session controls (lock screen, notification shade, headset buttons)
       // have no DOM presence, so BookReader's own listeners cannot see them.
@@ -200,7 +209,7 @@ export class TtsPlugin extends BookReaderPlugin {
     const voicesMenu = this.br.refs.$BRReadAloudToolbar.find('[name=playback-voice]');
     renderVoicesMenu(voicesMenu);
     voicesMenu.on("change", ev => this.ttsEngine.setVoice(voicesMenu.val()));
-    this.ttsEngine.events.on('pause resume start', () => this.updateState());
+    this.ttsEngine.events.on('pause resume start stop', () => this.updateState());
     this.ttsEngine.events.on('voiceschanged', () => renderVoicesMenu(voicesMenu));
     this.br.on('translationEnabled', () => renderVoicesMenu(voicesMenu));
     this.br.on('translationDisabled', () => renderVoicesMenu(voicesMenu));
