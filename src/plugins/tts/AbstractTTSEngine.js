@@ -22,7 +22,7 @@ import { hasLocalStorage } from './utils.js';
  * @property {number} rate
  * @property {SpeechSynthesisVoice} voice
  * @property {(callback: Function) => void} load
- * @property {() => PromiseLike} play
+ * @property {() => PromiseLike<void | boolean>} play resolves false for a chunk that did not finish
  * @property {() => Promise} stop
  * @property {() => void} pause
  * @property {() => void} resume
@@ -80,6 +80,7 @@ export default class AbstractTTSEngine {
    * @param {number} numLeafs total number of leafs in the current book
    */
   start(leafIndex, numLeafs) {
+    if (this.playing) this.stop();
     this.playing = true;
     this.paused = false;
     this.opts.onLoadingStart();
@@ -93,28 +94,29 @@ export default class AbstractTTSEngine {
   }
 
   stop() {
-    if (this.activeSound) this.activeSound.stop();
+    const sound = this.activeSound;
     this.playing = false;
     this.paused = true;
     this._chunkIterator = null;
     this.activeSound = null;
+    if (sound) sound.stop();
     this.events.trigger('stop');
   }
 
   /** @public */
   pause() {
-    const fireEvent = !this.paused && this.activeSound;
+    if (!this.playing || this.paused) return;
     this.paused = true;
-    if (this.activeSound) this.activeSound.pause();
-    if (fireEvent) this.events.trigger('pause');
+    this.activeSound?.pause();
+    this.events.trigger('pause');
   }
 
   /** @public */
   resume() {
-    const fireEvent = this.paused && this.activeSound;
+    if (!this.playing || !this.paused) return;
     this.paused = false;
-    if (this.activeSound) this.activeSound.resume();
-    if (fireEvent) this.events.trigger('resume');
+    this.activeSound?.resume();
+    this.events.trigger('resume');
   }
 
   togglePlayPause() {
@@ -129,12 +131,16 @@ export default class AbstractTTSEngine {
 
   /** @public */
   async jumpBackward() {
+    const iterator = this._chunkIterator;
+    const sound = this.activeSound;
+    if (!iterator || !sound) return;
+
+    this.activeSound = null;
     await Promise.all([
-      this.activeSound.stop(),
-      this._chunkIterator.decrement()
-        .then(() => this._chunkIterator.decrement()),
+      sound.stop(),
+      iterator.decrement().then(() => iterator.decrement()),
     ]);
-    this.step();
+    if (iterator === this._chunkIterator) this.step();
   }
 
   /** @param {string} voiceURI */
@@ -158,7 +164,10 @@ export default class AbstractTTSEngine {
 
   /** @private */
   async step() {
-    const chunk = await  this._chunkIterator.next();
+    const iterator = this._chunkIterator;
+    const chunk = await iterator.next();
+    if (iterator !== this._chunkIterator) return;
+
     if (chunk == PageChunkIterator.AT_END) {
       this.stop();
       this.opts.onDone();
@@ -175,15 +184,32 @@ export default class AbstractTTSEngine {
 
     await this.opts.beforeChunkPlay(chunk);
 
-    if (!this.playing) return;
+    while (this.paused && iterator === this._chunkIterator) {
+      await new Promise(resolve => {
+        const wake = () => {
+          this.events.off('resume stop', wake);
+          resolve();
+        };
+        this.events.on('resume stop', wake);
+      });
+    }
+    if (iterator !== this._chunkIterator) return;
 
-    const playPromise = await this.playSound(sound)
-      .then(()=> this.opts.afterChunkPlay(sound.chunk));
+    let completed;
+    try {
+      completed = await this.playSound(sound);
+    } catch (error) {
+      if (this.activeSound !== sound) return;
+      console.warn('BookReader read-aloud stopped:', error.message);
+      this.stop();
+      this.opts.onDone();
+      return;
+    }
 
-    if (this.paused) this.pause();
-    await playPromise;
-
-    if (this.playing) return this.step();
+    if (this.activeSound !== sound) return;
+    this.activeSound = null;
+    if (completed !== false) this.opts.afterChunkPlay(sound.chunk);
+    if (iterator === this._chunkIterator) return this.step();
   }
 
   /**
