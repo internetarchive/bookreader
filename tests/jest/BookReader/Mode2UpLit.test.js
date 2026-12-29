@@ -172,6 +172,22 @@ describe("computePositions", () => {
     expect(mode.computePositions(null, book.getPage(0))).toEqual(LEFT_COVER_EXPECTED);
   });
 
+  test("fits the last page when opening a right-to-left book on its cover", () => {
+    const br = make_dummy_br({
+      options: { pageProgression: "rl" },
+      data: [
+        [{ ...SAMPLE_DATA[0][0], pageSide: "L" }],
+        [{ ...SAMPLE_DATA[1][0], pageSide: "R", width: 246 }],
+      ],
+    });
+    const book = new BookModel(br);
+    const mode = new Mode2UpLit(book, br);
+
+    const first = mode.computePositions(book.getPage(0), null);
+    const last = mode.computePositions(null, book.getPage(1));
+    expect(first.bookWidth).toBeCloseTo(last.bookWidth);
+  });
+
   test("spread", () => {
     const br = make_dummy_br({ data: SAMPLE_DATA });
     const book = new BookModel(br);
