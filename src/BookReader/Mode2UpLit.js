@@ -130,7 +130,10 @@ export class Mode2UpLit extends LitElement {
     const leafEdgesLeftStart = leafEdgesLeftMovingStart - leafEdgesLeftMainWidth;
 
     const pageRightStart = gutter;
-    const pageRightWidth = !pageRight ? 0 : computePageWidth(pageRight);
+    // Flips keep the opening scale. Reserve space beside a lone RTL cover
+    // using the next page's width, just as we do for an LTR cover above.
+    const rightPageForWidth = pageRight || (this.book.pageProgression == 'rl' ? pageLeft?.left : null);
+    const pageRightWidth = rightPageForWidth ? computePageWidth(rightPageForWidth) : 0;
     const pageRightEnd = pageRightStart + pageRightWidth;
 
     const rightPagesCount = this.book.pageProgression == 'lr' ? (!pageRight ? 0 : numLeafs - pageRight.index) : (pageRight?.index ?? 0);
