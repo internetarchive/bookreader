@@ -633,7 +633,8 @@ class BRSelectMenu extends LitElement {
 
     const platform = isIOS() ? 'ios' : isAndroid() ? 'android' : 'other';
     const { width: menuWidth, height: menuHeight } = this.getBoundingClientRect();
-    const top = Math.max(SCREEN_MARGIN, computeSelectMenuTop(selectionRect, menuHeight, platform)) + window.scrollY;
+    const windowHeight = document.documentElement.clientHeight;
+    const top = Math.max(SCREEN_MARGIN, computeSelectMenuTop(selectionRect, menuHeight, platform, windowHeight)) + window.scrollY;
 
     // Excludes scrollbars
     const windowWidth = document.documentElement.clientWidth;
@@ -671,13 +672,14 @@ class BRSelectMenu extends LitElement {
 
 /**
  * Viewport-relative top of the selection menu. Goes below the selection, except
- * on iOS, whose native selection menu sits below the selection.
+ * on iOS, where it goes on whichever side the native selection menu isn't.
  * @param {DOMRect} selectionRect
  * @param {number} menuHeight
  * @param {'ios' | 'android' | 'other'} platform
+ * @param {number} windowHeight
  * @return {number}
  */
-export function computeSelectMenuTop(selectionRect, menuHeight, platform) {
+export function computeSelectMenuTop(selectionRect, menuHeight, platform, windowHeight) {
   const SCREEN_MARGIN = 10;
   // Leave room for mobile teardrop selection handles
   const SELECTION_PADDING = { ios: 15, android: 25, other: 10 }[platform];
@@ -685,8 +687,10 @@ export function computeSelectMenuTop(selectionRect, menuHeight, platform) {
   const OS_BAR_H = platform == 'other' ? 0 : 60;
 
   if (platform == 'ios') {
-    const aboveTop = selectionRect.top - SELECTION_PADDING - menuHeight;
-    if (aboveTop >= SCREEN_MARGIN) return aboveTop;
+    // The native menu goes below the selection, unless there's no room for it there
+    const nativeMenuAbove = selectionRect.bottom + SELECTION_PADDING + OS_BAR_H > windowHeight - SCREEN_MARGIN;
+    const aboveTop = selectionRect.top - SELECTION_PADDING - menuHeight - (nativeMenuAbove ? OS_BAR_H : 0);
+    if (nativeMenuAbove || aboveTop >= SCREEN_MARGIN) return aboveTop;
     // No room above, so go below the native menu instead
     return selectionRect.bottom + OS_BAR_H + SELECTION_PADDING;
   }

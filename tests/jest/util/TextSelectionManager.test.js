@@ -953,22 +953,27 @@ describe('computeSelectMenuTop', () => {
   const rect = (top, bottom) => /** @type {DOMRect} */ ({ top, bottom });
 
   test('places the menu below the selection on desktop', () => {
-    expect(computeSelectMenuTop(rect(200, 220), MENU_HEIGHT, 'other')).toBe(230);
+    expect(computeSelectMenuTop(rect(200, 220), MENU_HEIGHT, 'other', 800)).toBe(230);
   });
 
   test('places the menu below the selection on Android', () => {
-    expect(computeSelectMenuTop(rect(200, 220), MENU_HEIGHT, 'android')).toBe(245);
+    expect(computeSelectMenuTop(rect(200, 220), MENU_HEIGHT, 'android', 800)).toBe(245);
   });
 
   test('clears the native bar on Android when the selection is near the top', () => {
-    expect(computeSelectMenuTop(rect(20, 40), MENU_HEIGHT, 'android')).toBe(125);
+    expect(computeSelectMenuTop(rect(20, 40), MENU_HEIGHT, 'android', 800)).toBe(125);
   });
 
   test('places the menu above the selection on iOS', () => {
-    expect(computeSelectMenuTop(rect(200, 220), MENU_HEIGHT, 'ios')).toBe(155);
+    expect(computeSelectMenuTop(rect(200, 220), MENU_HEIGHT, 'ios', 800)).toBe(155);
   });
 
   test('falls back to below the native menu on iOS when there is no room above', () => {
-    expect(computeSelectMenuTop(rect(40, 60), MENU_HEIGHT, 'ios')).toBe(135);
+    expect(computeSelectMenuTop(rect(40, 60), MENU_HEIGHT, 'ios', 800)).toBe(135);
+  });
+
+  test('goes above the native menu on iOS when the selection is near the bottom', () => {
+    // No room below, so the native menu takes the 60px above the selection
+    expect(computeSelectMenuTop(rect(700, 720), MENU_HEIGHT, 'ios', 800)).toBe(595);
   });
 });
