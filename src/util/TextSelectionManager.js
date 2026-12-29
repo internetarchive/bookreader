@@ -687,12 +687,14 @@ export function computeSelectMenuTop(selectionRect, menuHeight, platform, window
   const OS_BAR_H = platform == 'other' ? 0 : 60;
 
   if (platform == 'ios') {
-    // The native menu goes below the selection, unless there's no room for it there
-    const nativeMenuAbove = selectionRect.bottom + SELECTION_PADDING + OS_BAR_H > windowHeight - SCREEN_MARGIN;
-    const aboveTop = selectionRect.top - SELECTION_PADDING - menuHeight - (nativeMenuAbove ? OS_BAR_H : 0);
-    if (nativeMenuAbove || aboveTop >= SCREEN_MARGIN) return aboveTop;
-    // No room above, so go below the native menu instead
-    return selectionRect.bottom + OS_BAR_H + SELECTION_PADDING;
+    // The native menu goes below selections in the upper half of the screen, and
+    // above those in the lower half; ours goes on the other side, or past it if no room
+    const below = selectionRect.bottom + SELECTION_PADDING;
+    const above = selectionRect.top - SELECTION_PADDING - menuHeight;
+    if (selectionRect.top + selectionRect.bottom < windowHeight) {
+      return above >= SCREEN_MARGIN ? above : below + OS_BAR_H;
+    }
+    return below + menuHeight <= windowHeight - SCREEN_MARGIN ? below : above - OS_BAR_H;
   }
 
   // The native Android bar appears near the top of the screen

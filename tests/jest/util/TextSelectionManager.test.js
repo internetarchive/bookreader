@@ -964,7 +964,7 @@ describe('computeSelectMenuTop', () => {
     expect(computeSelectMenuTop(rect(20, 40), MENU_HEIGHT, 'android', 800)).toBe(125);
   });
 
-  test('places the menu above the selection on iOS', () => {
+  test('places the menu above the selection on iOS in the upper half of the screen', () => {
     expect(computeSelectMenuTop(rect(200, 220), MENU_HEIGHT, 'ios', 800)).toBe(155);
   });
 
@@ -972,8 +972,11 @@ describe('computeSelectMenuTop', () => {
     expect(computeSelectMenuTop(rect(40, 60), MENU_HEIGHT, 'ios', 800)).toBe(135);
   });
 
-  test('goes above the native menu on iOS when the selection is near the bottom', () => {
-    // No room below, so the native menu takes the 60px above the selection
-    expect(computeSelectMenuTop(rect(700, 720), MENU_HEIGHT, 'ios', 800)).toBe(595);
+  test('places the menu below the selection on iOS in the lower half of the screen', () => {
+    expect(computeSelectMenuTop(rect(500, 520), MENU_HEIGHT, 'ios', 800)).toBe(535);
+  });
+
+  test('falls back to above the native menu on iOS when there is no room below', () => {
+    expect(computeSelectMenuTop(rect(740, 760), MENU_HEIGHT, 'ios', 800)).toBe(635);
   });
 });
