@@ -86,7 +86,9 @@ export class ChaptersPlugin extends BookReaderPlugin {
       rawTableOfContents = this.br.options.table_of_contents;
     } else {
       // Otherwise fetch from OL
-      const olEdition = await this.getOpenLibraryRecord();
+      // The book reads fine without a TOC, so a failed request just means no TOC
+      const olEdition = await this.getOpenLibraryRecord()
+        .catch(() => console.warn('Failed to load the table of contents from Open Library'));
       if (olEdition?.table_of_contents?.length) {
         rawTableOfContents = olEdition.table_of_contents;
       }

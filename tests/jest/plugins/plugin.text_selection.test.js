@@ -217,3 +217,30 @@ describe("Generic tests", () => {
     expect($container.find(".BRwordElement").length).toBe(0);
   });
 });
+
+describe("getPageText when the request fails", () => {
+  const br = new BookReader({ data: [[{ width: 800, height: 1200, uri: '' }]] });
+  const plugin = br.plugins.textSelection;
+
+  afterEach(() => sinon.restore());
+
+  const failedRequest = () => $.Deferred().reject({ status: 0 }).promise();
+
+  test("resolves to nothing for a single page, and asks again next time", async () => {
+    plugin.options.singlePageDjvuXmlUrl = '/text?page={{pageIndex}}';
+    sinon.stub(console, 'warn');
+    const ajax = sinon.stub($, 'ajax').callsFake(failedRequest);
+
+    expect(await plugin.getPageText(0)).toBeUndefined();
+    expect(await plugin.getPageText(0)).toBeUndefined();
+    expect(ajax.callCount).toBe(2);
+  });
+
+  test("resolves to nothing when the whole book's text fails", async () => {
+    plugin.options.singlePageDjvuXmlUrl = '';
+    sinon.stub($, 'ajax').callsFake(failedRequest);
+    plugin.loadData();
+
+    expect(await plugin.getPageText(0)).toBeUndefined();
+  });
+});

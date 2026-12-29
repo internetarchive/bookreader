@@ -148,7 +148,6 @@ export class TextSelectionPlugin extends BookReaderPlugin {
       xhrFields: {
         withCredentials: this.br.protected,
       },
-      error: (e) => undefined,
     }).then((res) => {
       try {
         const xmlMap = $.parseXML(res);
@@ -156,6 +155,9 @@ export class TextSelectionPlugin extends BookReaderPlugin {
       } catch (e) {
         return undefined;
       }
+    }, () => {
+      // No text layer is better than an unhandled rejection
+      return undefined;
     });
   }
 
@@ -169,16 +171,23 @@ export class TextSelectionPlugin extends BookReaderPlugin {
       if (cachedEntry) {
         return cachedEntry.response;
       }
-      const res = await $.ajax({
-        type: "GET",
-        url: applyVariables(this.options.singlePageDjvuXmlUrl, this.br.options.vars, { pageIndex: index }),
-        dataType: this.options.jsonp ? "jsonp" : "html",
-        cache: true,
-        xhrFields: {
-          withCredentials: this.br.protected,
-        },
-        error: (e) => undefined,
-      });
+      let res;
+      try {
+        res = await $.ajax({
+          type: "GET",
+          url: applyVariables(this.options.singlePageDjvuXmlUrl, this.br.options.vars, { pageIndex: index }),
+          dataType: this.options.jsonp ? "jsonp" : "html",
+          cache: true,
+          xhrFields: {
+            withCredentials: this.br.protected,
+          },
+        });
+      } catch (e) {
+        // The page shows without a text layer. Failures aren't cached, so the
+        // next render of the page asks again.
+        console.warn(`Failed to load the text of page ${index}`);
+        return undefined;
+      }
       try {
         const xmlDoc = $.parseXML(res);
         const result = xmlDoc && $(xmlDoc).find("OBJECT")[0];
