@@ -222,9 +222,8 @@ export class TextSelectionManager {
     this.selectMenu.copyLinkToHighlightEnabled = this.br.plugins.experiments.isEnabled('copyLinkToHighlight');
     this.selectMenu.highlightAnnotationEnabled = this.br.plugins.experiments.isEnabled('annotateHighlight');
 
-    if (!this.selectMenu.isConnected) {
-      document.body.append(this.selectMenu);
-    }
+    this.selectMenu.layout = chooseSelectMenuLayout();
+    this.placeSelectMenu();
 
     if (this.selectMenu.open) {
       this.selectMenu.repositionToSelection();
@@ -235,6 +234,21 @@ export class TextSelectionManager {
 
   hideSelectMenu() {
     this.selectMenu.hide();
+  }
+
+  /**
+   * The bar lives in the footer so that it stays above it and follows it as it fades
+   * away; the floating menu is positioned in page coordinates.
+   */
+  placeSelectMenu() {
+    let parent = document.body;
+    if (this.selectMenu.layout == 'bar') {
+      const footer = this.br.refs.$BRfooter?.[0];
+      parent = footer?.isConnected ? footer : this.br.refs.$br[0];
+    }
+    if (this.selectMenu.parentElement !== parent) {
+      parent.append(this.selectMenu);
+    }
   }
 
   _limitSelection = () => {
@@ -488,6 +502,10 @@ class BRSelectMenu extends LitElement {
   @property({type: Boolean, reflect: true})
   open = false;
 
+  /** @type {SelectMenuLayout} */
+  @property({type: String, reflect: true})
+  layout = 'floating';
+
   @property({type: Boolean})
   copyLinkToHighlightEnabled = true;
 
@@ -626,6 +644,9 @@ class BRSelectMenu extends LitElement {
   }
 
   repositionToSelection() {
+    // The bar is positioned by CSS
+    if (this.layout == 'bar') return;
+
     const SCREEN_MARGIN = 10;
     const currentSelection = /** @type {Selection} */ (window.getSelection());
     const range = currentSelection.getRangeAt(0);
@@ -657,11 +678,17 @@ class BRSelectMenu extends LitElement {
   async show() {
     if (this.br.plugins.translate?.userToggleTranslate) return;
 
-    this.style.zIndex = '1';
-    this.style.position = 'absolute';
     this.open = true;
     this.classList.remove('br-select-menu__root--scrolling');
     window.removeEventListener('scroll', this._onScroll, { capture: true });
+    if (this.layout == 'bar') {
+      // Drop any floating position, eg from before a mouse was unplugged
+      this.removeAttribute('style');
+      return;
+    }
+
+    this.style.zIndex = '1';
+    this.style.position = 'absolute';
     window.addEventListener('scroll', this._onScroll, { capture: true, passive: true });
     await this.updateComplete; // ensure Lit has rendered so getBoundingClientRect() returns real width
     this.repositionToSelection();
@@ -674,6 +701,18 @@ class BRSelectMenu extends LitElement {
     window.removeEventListener('scroll', this._onScroll, { capture: true });
     return;
   }
+}
+
+/** @typedef {'floating' | 'bar'} SelectMenuLayout */
+
+/**
+ * Touch-only devices get the bar, since their OS shows its own selection menu next
+ * to the selection, which we can neither detect nor move, and a menu floating
+ * there would eventually collide with it.
+ * @returns {SelectMenuLayout}
+ */
+export function chooseSelectMenuLayout() {
+  return window.matchMedia?.('(any-hover: none)').matches ? 'bar' : 'floating';
 }
 
 /**
