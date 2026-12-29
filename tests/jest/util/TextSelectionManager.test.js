@@ -12,6 +12,7 @@ import {
   isBRVisibleTextNode,
   getFirstMostNode,
   getLastMostNode,
+  chooseSelectMenuLayout,
 } from '@/src/util/TextSelectionManager.js';
 import { genFilter } from '@/src/util/generators.js';
 
@@ -940,5 +941,54 @@ describe('BookReaderTextFragment.toRegExp and findRangeForRegExp', () => {
 
     expect(range).toBeTruthy();
     expect(range[0].toString().replace(/\s+/g, ' ').trim()).toBe('“My own seal.”');
+  });
+});
+
+describe('select menu layout', () => {
+  /** @param {boolean} hoverNone whether `(any-hover: none)` matches */
+  function stubAnyHoverNone(hoverNone) {
+    window.matchMedia = sinon.stub()
+      .withArgs('(any-hover: none)')
+      .returns(/** @type {MediaQueryList} */ ({ matches: hoverNone }));
+  }
+
+  afterEach(() => {
+    sinon.restore();
+    delete window.matchMedia;
+    delete br.plugins.experiments;
+    br.plugins.textSelection.textSelectionManager.hideSelectMenu();
+  });
+
+  test('uses the bar on touch-only devices', () => {
+    stubAnyHoverNone(true);
+    expect(chooseSelectMenuLayout()).toBe('bar');
+  });
+
+  test('floats by the selection on devices that can hover', () => {
+    stubAnyHoverNone(false);
+    expect(chooseSelectMenuLayout()).toBe('floating');
+  });
+
+  test('puts the bar in the footer', async () => {
+    stubAnyHoverNone(true);
+    br.plugins.experiments = /** @type {any} */ ({ isEnabled: () => true });
+    const { textSelectionManager } = br.plugins.textSelection;
+    const { selectMenu } = textSelectionManager;
+    textSelectionManager.showSelectMenu();
+    await selectMenu.updateComplete;
+
+    expect(selectMenu.parentElement).toBe(br.refs.$BRfooter[0]);
+    expect(selectMenu.getAttribute('layout')).toBe('bar');
+    expect(selectMenu.open).toBe(true);
+    expect(selectMenu.style.top).toBe('');
+  });
+
+  test('puts the floating menu in the body', () => {
+    const { textSelectionManager } = br.plugins.textSelection;
+    textSelectionManager.selectMenu.layout = 'bar';
+    textSelectionManager.placeSelectMenu();
+    textSelectionManager.selectMenu.layout = 'floating';
+    textSelectionManager.placeSelectMenu();
+    expect(textSelectionManager.selectMenu.parentElement).toBe(document.body);
   });
 });
