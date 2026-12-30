@@ -84,6 +84,15 @@ describe("ChaptersPlugin", () => {
       expect(p._render.callCount).toBe(0);
     });
 
+    test("does not render when the open library request fails", async () => {
+      sinon.stub(console, "warn");
+      const p = new ChaptersPlugin({ options: { vars: {} } });
+      sinon.stub(p, "getOpenLibraryRecord").rejects({ status: 0 });
+      sinon.spy(p, "_render");
+      await p.init();
+      expect(p._render.callCount).toBe(0);
+    });
+
     test("does not render when open library record has no TOC", async () => {
       const p = new ChaptersPlugin({ options: { vars: {} } });
       sinon.stub(p, "getOpenLibraryRecord").resolves({ key: "/books/OL1M" });
