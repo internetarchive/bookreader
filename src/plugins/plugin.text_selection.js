@@ -183,8 +183,8 @@ export class TextSelectionPlugin extends BookReaderPlugin {
           },
         });
       } catch (e) {
-        // The page shows without a text layer. Failures aren't cached, so the
-        // next render of the page asks again.
+        // The page shows without a text layer. Failures aren't cached here, so a
+        // newly built container for this page asks again.
         console.warn(`Failed to load the text of page ${index}`);
         return undefined;
       }
