@@ -97,9 +97,12 @@ export class IiifPlugin extends BookReaderPlugin {
    * @param {import('@iiif/presentation-2').Manifest} manifest
    */
   manifestToBookReaderV2(manifest) {
+    const viewingDirection = manifest.sequences[0].viewingDirection || manifest.viewingDirection;
+
     /** @type {import('../BookReader/options.js').BookReaderOptions} */
     const book = {
       bookTitle: manifest.label,
+      pageProgression: viewingDirection == "right-to-left" ? "rl" : "lr",
       metadata: manifest.metadata,
       thumbnail: manifest.thumbnail?.['@id'],
       // numLeafs: manifest.sequences[0].canvases.length,
