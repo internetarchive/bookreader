@@ -32,7 +32,7 @@ export default class Navigation {
     // search
     this.searchIcon = this.itemNav.find('button.shortcut.search');
     this.searchBox = this.itemNav
-      .find('ia-menu-slider').shadowRoot()
+      .find('ia-itemnav-menu-slider').shadowRoot()
       .find('ia-book-search-results').shadowRoot()
       .find('input[name=query]');
     this.searchPin = this.bottomNavShell.find('.BRsearch');

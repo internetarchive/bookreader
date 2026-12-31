@@ -92,12 +92,28 @@ describe('<ia-bookreader> item navigator', () => {
     expect(el.itemNav.menuOpened).toEqual(true);
   });
 
-  test('menu toggle button shows the menu panels', async () => {
+  test('the toggle button opens and closes the drawer', async () => {
     const el = await mount();
     const nav = el.itemNav;
-    nav.toggleMenu(true);
+    const frame = () => nav.shadowRoot.querySelector('#frame');
+    expect(frame().classList.contains('open')).toEqual(false);
+
+    nav.shadowRoot.querySelector('button.toggle-menu').click();
     await nav.updateComplete;
-    expect(nav.shadowRoot.querySelector('ia-itemnav-menu-slider')).not.toBeNull();
+    expect(nav.menuOpened).toEqual(true);
+    expect(frame().classList.contains('open')).toEqual(true);
+
+    nav.shadowRoot.querySelector('button.toggle-menu').click();
+    await nav.updateComplete;
+    expect(frame().classList.contains('open')).toEqual(false);
+  });
+
+  test('marks the navigator loaded so its own loading area gives way to the book', async () => {
+    const el = await mount();
+    const nav = el.itemNav;
+    expect(nav.loaded).toEqual(true);
+    expect(nav.shadowRoot.querySelector('.loading-area')).toBeNull();
+    expect(nav.shadowRoot.querySelector('#reader').hasAttribute('aria-busy')).toEqual(false);
   });
 
   test('fullscreen reflects onto the navigator for the viewportinfullscreen styling', async () => {
@@ -109,18 +125,25 @@ describe('<ia-bookreader> item navigator', () => {
     expect(el.itemNav.hasAttribute('viewportinfullscreen')).toEqual(true);
   });
 
-  test('themes the navigator with its current custom properties, not the old iaux names', () => {
-    const css = customElements.get('ia-bookreader').styles.cssText;
-    for (const prop of [
-      '--item-navigator-menu-button-label-display',
-      '--item-navigator-menu-slider-bg',
-      '--item-navigator-active-button-bg',
-      '--item-navigator-text-color',
-    ]) {
-      expect(css).toContain(prop);
+  test('only sets custom properties the navigator (or its panels) actually reads', () => {
+    const IaBookReader = customElements.get('ia-bookreader');
+    const navStyles = [
+      customElements.get('ia-item-navigator'),
+      customElements.get('ia-itemnav-menu-slider'),
+      customElements.get('ia-itemnav-menu-button'),
+      customElements.get('ia-itemnav-share-panel'),
+      customElements.get('ia-itemnav-viewable-files-panel'),
+    ].map(c => [c.styles].flat(Infinity).map(s => s.cssText).join('\n')).join('\n');
+
+    const setByBookreader = IaBookReader.styles.cssText
+      .match(/--item-navigator-[a-z-]+(?=\s*:)/g);
+    expect(setByBookreader.length).toBeGreaterThan(5);
+    for (const prop of new Set(setByBookreader)) {
+      expect(navStyles).toContain(`var(${prop}`);
     }
-    for (const old of ['--menuButtonLabelDisplay', '--menuSliderBg', '--activeButtonBg', 'iaux-item-navigator']) {
-      expect(css).not.toContain(old);
+    // The old iaux property names are no longer read by anything.
+    for (const old of ['--menuButtonLabelDisplay', '--menuSliderBg', '--activeButtonBg']) {
+      expect(IaBookReader.styles.cssText).not.toContain(old);
     }
   });
 });

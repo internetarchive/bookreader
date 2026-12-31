@@ -216,14 +216,13 @@ export class IaBookReader extends LitElement {
   }
 
   /**
-   * ia-item-navigator pins its header slot to the header's height as of its
-   * last render, so it must re-render whenever the header (eg the loan bar)
-   * changes height, including when it's taken out of flow to overlay the book.
+   * The header (eg the loan bar) sits above the theater in the navigator's
+   * flex column, so when its height changes (including when it's taken out of
+   * flow to overlay the book) the book needs to re-measure.
    */
   async refreshHeaderHeight() {
     const navigator = this.shadowRoot?.querySelector('ia-item-navigator');
     if (!navigator) return;
-    navigator.requestUpdate();
     await navigator.updateComplete;
     this.bookreader?.resize();
   }
@@ -700,6 +699,7 @@ export class IaBookReader extends LitElement {
         --item-navigator-menu-button-label-display: block;
         --item-navigator-text-color: var(--primaryTextColor);
         --item-navigator-icon-color: var(--primaryTextColor);
+        --item-navigator-icon-inactive-color: var(--primaryTextColor);
         --item-navigator-menu-width: 320px;
         --item-navigator-menu-slider-bg: var(--secondaryBGColor);
         --item-navigator-active-button-bg: var(--tertiaryBGColor);
@@ -708,6 +708,13 @@ export class IaBookReader extends LitElement {
         --item-navigator-header-icon-size: 2rem;
         --item-navigator-icon-size: 2.4rem;
         --item-navigator-share-embed-bg: var(--secondaryBGColor);
+
+        /* Read by bookreader's own provider icons (@internetarchive/icon-*),
+           not by the navigator, so they must stay under these names. */
+        --iconFillColor: var(--primaryTextColor);
+        --iconStrokeColor: var(--primaryTextColor);
+        --iconWidth: 2.4rem;
+        --iconHeight: 2.4rem;
       }
     `;
   }
