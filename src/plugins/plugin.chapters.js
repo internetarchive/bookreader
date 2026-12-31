@@ -3,7 +3,8 @@ import { css, html, LitElement, nothing } from "lit";
 import { customElement, property } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
-import '@internetarchive/icon-toc/icon-toc.js';
+import tocIcon from '@internetarchive/elements/icons/toc';
+import { iconBox } from '@internetarchive/elements/utils/icon-box';
 import { BookReaderPlugin } from "../BookReaderPlugin.js";
 import { applyVariables } from "../util/strings.js";
 import { promisifyEvent } from "../BookReader/utils.js";
@@ -116,7 +117,7 @@ export class ChaptersPlugin extends BookReaderPlugin {
   _render() {
     this.br.shell.menuProviders['chapters'] = {
       id: 'chapters',
-      icon: html`<ia-icon-toc aria-hidden="true" role="presentation" style="width: var(--iconWidth); height: var(--iconHeight);"></ia-icon-toc>`,
+      icon: iconBox(tocIcon),
       label: 'Table of Contents',
       component: html`<br-chapters-panel
         .contents="${this._tocEntries}"

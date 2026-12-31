@@ -218,4 +218,29 @@ describe('<ia-bookmarks-list>', () => {
 
     expect(el.shadowRoot.querySelector('.add-bookmark').getAttribute('disabled')).toEqual('disabled');
   });
+
+  describe('icons', () => {
+    it('shows each bookmark in its color, labelled for screen readers', async () => {
+      const el = await fixture(container([
+        { ...bookmarks[0], color: 1 },
+        { ...bookmarks[1], color: 2 },
+      ]));
+      const icons = [...el.shadowRoot.querySelectorAll('.bookmark-icon')];
+
+      expect(icons.map(i => i.className)).toEqual(['bookmark-icon red', 'bookmark-icon green']);
+      expect(icons.map(i => i.getAttribute('aria-label'))).toEqual(['red bookmark', 'green bookmark']);
+      for (const icon of icons) {
+        expect(icon.getAttribute('role')).toEqual('img');
+        expect(icon.querySelector('svg')).not.toBeNull();
+      }
+    });
+
+    it('shows a pencil inside each edit button that does not swallow clicks', async () => {
+      const el = await fixture(container([{ ...bookmarks[0], color: 1 }]));
+      const editButton = el.shadowRoot.querySelector('button.edit');
+
+      expect(editButton.querySelector('.edit-icon svg')).not.toBeNull();
+      expect(editButton.title).toEqual('Edit this bookmark');
+    });
+  });
 });

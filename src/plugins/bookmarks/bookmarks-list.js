@@ -1,7 +1,8 @@
 import { repeat } from 'lit/directives/repeat.js';
 import { css, html, LitElement, nothing } from 'lit';
 import './bookmark-edit.js';
-import '@internetarchive/icon-edit-pencil/icon-edit-pencil.js';
+import bookmarkIcon from '@internetarchive/elements/icons/bookmark';
+import editPencilIcon from '@internetarchive/elements/icons/edit-pencil';
 import bookmarkColorsCSS from './bookmark-colors.js';
 
 export class IABookmarksList extends LitElement {
@@ -104,7 +105,7 @@ export class IABookmarksList extends LitElement {
         <div class="bookmark-card ${activeClass}">
           <div class="bookmark-header" @click=${() => this.emitSelectedEvent(bookmark)}>
             <button>
-              <icon-bookmark class=${className} aria-label="${className} bookmark"></icon-bookmark>
+              <span class="bookmark-icon ${className}" role="img" aria-label="${className} bookmark">${bookmarkIcon}</span>
               <span> Page ${bookmark.page}</span>
             </button>
             <button
@@ -113,7 +114,7 @@ export class IABookmarksList extends LitElement {
               title="Edit this bookmark"
               aria-expanded=${editMode ? 'true' : 'false'}
             >
-              <ia-icon-edit-pencil aria-hidden="true"></ia-icon-edit-pencil>
+              <span class="edit-icon">${editPencilIcon}</span>
             </button>
           </div>
           ${!editMode && bookmark.note ? html`<p>${bookmark.note}</p>` : nothing}
@@ -191,7 +192,13 @@ export class IABookmarksList extends LitElement {
         --activeBorderWidth: 2px;
       }
 
-      icon-bookmark {
+      .bookmark-icon {
+        display: inline-flex;
+        flex-shrink: 0;
+      }
+
+      .bookmark-icon > svg {
+        display: block;
         width: 16px;
         height: 24px;
       }
@@ -223,8 +230,15 @@ export class IABookmarksList extends LitElement {
         padding: 4px;
       }
 
-      ia-icon-edit-pencil {
+      .edit-icon {
+        display: inline-flex;
         pointer-events: none;
+      }
+
+      .edit-icon > svg {
+        display: block;
+        width: 20px;
+        height: 20px;
       }
 
       p {
@@ -260,6 +274,7 @@ export class IABookmarksList extends LitElement {
       }
 
       .bookmark-header button {
+        color: inherit;
         background: transparent;
         cursor: pointer;
         -webkit-appearance: none;

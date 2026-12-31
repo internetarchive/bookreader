@@ -35,7 +35,9 @@ describe('Downloads Provider', () => {
 
     expect(provider.id).toEqual('downloads');
     expect(provider.icon).toBeDefined();
-    expect(fixtureSync(provider.icon).tagName).toEqual('IA-ICON-DL');
+    const icon = fixtureSync(provider.icon);
+    expect(icon.classList.contains('ia-icon')).toBe(true);
+    expect(icon.querySelector('svg')).not.toBeNull();
     expect(provider.label).toEqual('Downloadable files');
     expect(provider.menuDetails).toBeDefined();
     expect(provider.component).toBeDefined();

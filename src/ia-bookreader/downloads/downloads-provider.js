@@ -1,5 +1,6 @@
 import { html } from 'lit';
-import '@internetarchive/icon-dl/icon-dl.js';
+import dlIcon from '@internetarchive/elements/icons/dl';
+import { iconBox } from '@internetarchive/elements/utils/icon-box';
 import './downloads.js';
 
 const menuBase = {
@@ -35,7 +36,7 @@ const publicMenuBase = {
 export default class DownloadsProvider {
 
   constructor({ bookreader }) {
-    this.icon = html`<ia-icon-dl aria-hidden="true" role="presentation" style="width: var(--iconWidth); height: var(--iconHeight);"></ia-icon-dl>`;
+    this.icon = iconBox(dlIcon);
     this.label = 'Downloadable files';
     this.menuDetails = '';
     this.downloads = [];

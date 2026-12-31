@@ -1,6 +1,7 @@
 // @ts-check
 import { html, nothing } from 'lit';
-import '@internetarchive/icon-search/icon-search.js';
+import searchIcon from '@internetarchive/elements/icons/search';
+import { iconBox } from '@internetarchive/elements/utils/icon-box';
 import './search-results.js';
 /** @typedef {import('@/src/plugins/search/plugin.search.js').SearchInsideMatch} SearchInsideMatch */
 /** @typedef {import('@/src/plugins/search/plugin.search.js').SearchInsideResults} SearchInsideResults */
@@ -37,11 +38,7 @@ export default class SearchProvider {
     this.onProviderChange = onProviderChange;
     /** @type {import('@/src/BookReader.js').default} */
     this.bookreader = bookreader;
-    this.icon = html`
-      <ia-icon-search
-        aria-hidden="true" role="presentation"
-        style="width: var(--iconWidth); height: var(--iconHeight);"
-      ></ia-icon-search>`;
+    this.icon = iconBox(searchIcon);
     this.label = 'Search inside';
     this.menuDetails = this.getMenuDetails();
     this.id = 'search';

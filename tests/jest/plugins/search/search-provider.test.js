@@ -18,7 +18,9 @@ describe('Search Provider', () => {
     expect(provider.onProviderChange).toBeDefined();
     expect(provider.id).toEqual('search');
     expect(provider.icon).toBeDefined();
-    expect(fixtureSync(provider.icon).tagName).toEqual('IA-ICON-SEARCH');
+    const icon = fixtureSync(provider.icon);
+    expect(icon.classList.contains('ia-icon')).toBe(true);
+    expect(icon.querySelector('svg')).not.toBeNull();
     expect(provider.label).toEqual('Search inside');
     expect(provider.menuDetails).toBeDefined();
     expect(provider.component).toBeDefined();

@@ -3,8 +3,18 @@ import {
   fixtureSync,
   fixtureCleanup,
 } from '@open-wc/testing-helpers';
+import { render } from 'lit';
+import bookmarkIcon from '@internetarchive/elements/icons/bookmark';
+import bookmarkHollowIcon from '@internetarchive/elements/icons/bookmark-hollow';
 import '@/src/plugins/bookmarks/bookmark-button.js';
 import sinon from 'sinon';
+
+/** The outline of a glyph, so tests can tell the hollow and filled bookmarks apart */
+const glyphPath = (glyph) => {
+  const host = document.createElement('div');
+  render(glyph, host);
+  return host.querySelector('path').getAttribute('d');
+};
 
 afterEach(() => {
   sinon.restore();
@@ -39,5 +49,20 @@ describe('<bookmark-button>', () => {
 
     expect(el.title).toEqual('Remove bookmark');
     expect(el.state).not.toEqual('hollow');
+  });
+  test('Icon: shows the hollow bookmark until the page is bookmarked, then the filled one', async () => {
+    const el = fixtureSync(html`<bookmark-button></bookmark-button>`);
+    const shownPath = () => el.shadowRoot.querySelector('button svg path').getAttribute('d');
+    await el.updateComplete;
+
+    expect(el.shadowRoot.querySelectorAll('button svg')).toHaveLength(1);
+    expect(shownPath()).toEqual(glyphPath(bookmarkHollowIcon));
+
+    el.state = 'filled';
+    await el.updateComplete;
+
+    expect(el.shadowRoot.querySelectorAll('button svg')).toHaveLength(1);
+    expect(shownPath()).toEqual(glyphPath(bookmarkIcon));
+    expect(glyphPath(bookmarkIcon)).not.toEqual(glyphPath(bookmarkHollowIcon));
   });
 });
