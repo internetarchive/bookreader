@@ -1,11 +1,11 @@
-import { html } from 'lit';
 import './delete-modal-actions.js';
 import './bookmark-button.js';
 import './ia-bookmarks.js';
 
 import './bookmark-edit.js';
 import './bookmarks-list.js';
-import '@internetarchive/icon-bookmark';
+import bookmarkHollowIcon from '@internetarchive/elements/icons/bookmark-hollow';
+import { iconBox } from '@internetarchive/elements/utils/icon-box';
 
 
 export default class BookmarksProvider {
@@ -31,7 +31,7 @@ export default class BookmarksProvider {
     };
     this.bindEvents();
 
-    this.icon = html`<icon-bookmark aria-hidden="true" role="presentation" state="hollow" style="--iconWidth: 16px; --iconHeight: 24px;"></icon-bookmark>`;
+    this.icon = iconBox(bookmarkHollowIcon);
     this.label = 'Bookmarks';
     this.id = 'bookmarks';
     this.onProviderChange = onProviderChange;

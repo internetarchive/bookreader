@@ -1,5 +1,6 @@
 import { html } from 'lit';
-import '@internetarchive/icon-visual-adjustment/icon-visual-adjustment.js';
+import visualAdjustmentIcon from '@internetarchive/elements/icons/visual-adjustment';
+import { iconBox } from '@internetarchive/elements/utils/icon-box';
 import './visual-adjustments.js';
 
 const visualAdjustmentOptions = [{
@@ -41,7 +42,7 @@ export default class VisualAdjustmentsProvider {
     this.onZoomOut = this.onZoomOut.bind(this);
 
     this.activeCount = 0;
-    this.icon = html`<ia-icon-visual-adjustment aria-hidden="true" role="presentation" style="width: var(--iconWidth); height: var(--iconHeight);"></ia-icon-visual-adjustment>`;
+    this.icon = iconBox(visualAdjustmentIcon);
     this.label = 'Visual Adjustments';
     this.menuDetails = this.updateOptionsCount();
     this.id = 'visualAdjustments';

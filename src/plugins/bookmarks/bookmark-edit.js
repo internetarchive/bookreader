@@ -1,5 +1,6 @@
 import { repeat } from 'lit/directives/repeat.js';
 import { css, html, LitElement, nothing } from 'lit';
+import bookmarkIcon from '@internetarchive/elements/icons/bookmark';
 import bookmarkColorsCSS from './bookmark-colors.js';
 import buttonCSS from '../../css/button-base.js';
 
@@ -67,7 +68,7 @@ export class IABookmarkEdit extends LitElement {
       <div class="color-option">
         <input type="radio" name="color" id="color_${color.id}" .value=${color.id} @change=${() => this.changeColorTo(color.id)} ?checked=${this.bookmark.color === color.id}>
         <label for="color_${color.id}" title=${color.className}>
-          <icon-bookmark class=${color.className} aria-hidden="true"></icon-bookmark>
+          <span class="bookmark-icon ${color.className}">${bookmarkIcon}</span>
         </label>
       </div>
     `;
@@ -150,6 +151,16 @@ export class IABookmarkEdit extends LitElement {
       box-sizing: border-box;
       font: normal 1.4rem "Helvetica Neue", Helvetica, Arial, sans-serif;
       resize: vertical;
+    }
+
+    .bookmark-icon {
+      display: inline-flex;
+    }
+
+    .bookmark-icon > svg {
+      display: block;
+      width: 16px;
+      height: 24px;
     }
 
     .color-options {

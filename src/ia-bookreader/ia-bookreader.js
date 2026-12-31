@@ -12,7 +12,8 @@ import '../BookReader.js';
 import '@internetarchive/elements/ia-item-navigator/ia-item-navigator';
 import '@internetarchive/modal-manager';
 import { SharedResizeObserver } from '@internetarchive/shared-resize-observer';
-import '@internetarchive/icon-ia-logo';
+import iaLogoIcon from '@internetarchive/elements/icons/ia-logo';
+import { iconBox } from '@internetarchive/elements/utils/icon-box';
 import SearchProvider from '../plugins/search/search-provider.js';
 import DownloadProvider from './downloads/downloads-provider.js';
 import VisualAdjustmentProvider from './visual-adjustments/visual-adjustments-provider.js';
@@ -94,7 +95,7 @@ export class IaBookReader extends LitElement {
       volumes: null,
     };
     this.signedIn = false;
-    this.fullscreenBranding = html`<ia-icon-ia-logo aria-hidden="true"></ia-icon-ia-logo>`;
+    this.fullscreenBranding = iconBox(iaLogoIcon);
     // Untracked properties
     this._sharedObserverHandler = { handleResize: this.handleResize.bind(this) };
     this._brWidth = 0;
@@ -711,12 +712,6 @@ export class IaBookReader extends LitElement {
         /* Let the theater (and our bottom bar) run full width under the rail. */
         --item-navigator-theater-inset: 0;
 
-        /* Read by bookreader's own provider icons (@internetarchive/icon-*),
-           not by the navigator, so they must stay under these names. */
-        --iconFillColor: var(--primaryTextColor);
-        --iconStrokeColor: var(--primaryTextColor);
-        --iconWidth: 2.4rem;
-        --iconHeight: 2.4rem;
       }
     `;
   }

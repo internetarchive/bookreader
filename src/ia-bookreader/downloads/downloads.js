@@ -91,10 +91,6 @@ export class IABookDownloads extends LitElement {
         box-sizing: border-box;
       }
 
-      a.close ia-icon {
-        --iconWidth: 18px;
-        --iconHeight: 18px;
-      }
       a.close {
         justify-self: end;
       }
