@@ -708,9 +708,7 @@ export class IaBookReader extends LitElement {
         --item-navigator-header-icon-size: 2rem;
         --item-navigator-icon-size: 2.4rem;
         --item-navigator-share-embed-bg: var(--secondaryBGColor);
-        /* Let the theater (and our bottom bar) run full width under the rail. Needs
-           an @internetarchive/elements release that has this property; older
-           releases ignore it and keep a 42px inset. */
+        /* Let the theater (and our bottom bar) run full width under the rail. */
         --item-navigator-theater-inset: 0;
 
         /* Read by bookreader's own provider icons (@internetarchive/icon-*),

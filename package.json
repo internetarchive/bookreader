@@ -39,7 +39,7 @@
   "private": false,
   "dependencies": {
     "@internetarchive/bergamot-translator": "0.4.9-ia.4",
-    "@internetarchive/elements": "1.17.0",
+    "@internetarchive/elements": "1.21.1-webdev-8952.2",
     "@internetarchive/ia-activity-indicator": "^1.0.0",
     "@internetarchive/icon-bookmark": "^1.4.1",
     "@internetarchive/icon-close": "^1.4.1",

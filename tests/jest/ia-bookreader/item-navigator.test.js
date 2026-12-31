@@ -138,11 +138,7 @@ describe('<ia-bookreader> item navigator', () => {
     const setByBookreader = IaBookReader.styles.cssText
       .match(/--item-navigator-[a-z-]+(?=\s*:)/g);
     expect(setByBookreader.length).toBeGreaterThan(5);
-    // Set ahead of the elements release that reads it (see ia-bookreader.js);
-    // remove from this list once the pinned version has it.
-    const notYetInPinnedRelease = ['--item-navigator-theater-inset'];
     for (const prop of new Set(setByBookreader)) {
-      if (notYetInPinnedRelease.includes(prop)) continue;
       expect(navStyles).toContain(`var(${prop}`);
     }
     // The old iaux property names are no longer read by anything.
