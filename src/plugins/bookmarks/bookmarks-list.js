@@ -274,6 +274,7 @@ export class IABookmarksList extends LitElement {
       }
 
       .bookmark-header button {
+        color: inherit;
         background: transparent;
         cursor: pointer;
         -webkit-appearance: none;
