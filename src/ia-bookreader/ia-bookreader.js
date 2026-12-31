@@ -9,7 +9,7 @@ import { LitElement, html, css } from 'lit';
 
 // Loads the BookReader core (defines window.BookReader), so this is the one entrypoint
 import '../BookReader.js';
-import '@internetarchive/ia-item-navigator';
+import '@internetarchive/elements/ia-item-navigator/ia-item-navigator';
 import '@internetarchive/modal-manager';
 import { SharedResizeObserver } from '@internetarchive/shared-resize-observer';
 import '@internetarchive/icon-ia-logo';
@@ -48,9 +48,9 @@ export class IaBookReader extends LitElement {
     };
   }
 
-  /** @type {import('@internetarchive/ia-item-navigator').ItemNavigator} */
+  /** @type {import('@internetarchive/elements/ia-item-navigator/ia-item-navigator').IAItemNavigator} */
   get itemNav() {
-    return this.shadowRoot.querySelector('iaux-item-navigator');
+    return this.shadowRoot.querySelector('ia-item-navigator');
   }
 
   constructor() {
@@ -216,12 +216,12 @@ export class IaBookReader extends LitElement {
   }
 
   /**
-   * iaux-item-navigator pins its header slot to the header's height as of its
+   * ia-item-navigator pins its header slot to the header's height as of its
    * last render, so it must re-render whenever the header (eg the loan bar)
    * changes height, including when it's taken out of flow to overlay the book.
    */
   async refreshHeaderHeight() {
-    const navigator = this.shadowRoot?.querySelector('iaux-item-navigator');
+    const navigator = this.shadowRoot?.querySelector('ia-item-navigator');
     if (!navigator) return;
     navigator.requestUpdate();
     await navigator.updateComplete;
@@ -363,7 +363,7 @@ export class IaBookReader extends LitElement {
 
   /** Wrapper around the header slot (eg the loan bar); must match render() */
   get headerWrapper() {
-    return this.shadowRoot?.querySelector('iaux-item-navigator > div[slot="header"]');
+    return this.shadowRoot?.querySelector('ia-item-navigator > div[slot="header"]');
   }
 
   /** gets element that houses the bookreader in light dom */
@@ -611,14 +611,12 @@ export class IaBookReader extends LitElement {
 
   render() {
     return html`
-      <iaux-item-navigator
+      <ia-item-navigator
         exportparts="minimized-menu"
         ?viewportInFullscreen=${this.fullscreen}
-        .basehost=${this.baseHost}
-        .item=${this.item}
-        .modal=${this.modal}
+        .baseHost=${this.baseHost}
+        .identifier=${this.item?.metadata?.identifier}
         .loaded=${this.loaded}
-        .sharedObserver=${this.sharedObserver}
         ?signedIn=${this.signedIn}
         .menuShortcuts=${this.menuShortcuts}
         .menuContents=${this.menuContents}
@@ -630,7 +628,7 @@ export class IaBookReader extends LitElement {
         <div slot="main">
           ${this.bookReaderCannotLoad ? this.placeholder : html`<slot name="main"></slot>`}
         </div>
-      </iaux-item-navigator>
+      </ia-item-navigator>
     `;
   }
 
@@ -653,7 +651,7 @@ export class IaBookReader extends LitElement {
       }
 
       :host([fullscreen]),
-      iaux-item-navigator[viewportinfullscreen] {
+      ia-item-navigator[viewportinfullscreen] {
         position: fixed;
         inset: 0;
         height: 100%;
@@ -693,29 +691,23 @@ export class IaBookReader extends LitElement {
         max-height: 300px;
       }
 
-      iaux-item-navigator {
+      ia-item-navigator {
         display: block;
         width: 100%;
         min-height: var(--br-height, inherit);
         height: var(--br-height, 100%);
         color: var(--primaryTextColor);
-        --menuButtonLabelDisplay: block;
-        --menuWidth: 320px;
-        --menuSliderBg: var(--secondaryBGColor);
-        --activeButtonBg: var(--tertiaryBGColor);
-        --subpanelRightBorderColor: var(--secondaryCTABorder);
-        --animationTiming: 100ms;
-        --iconFillColor: var(--primaryTextColor);
-        --iconStrokeColor: var(--primaryTextColor);
-        --menuSliderHeaderIconHeight: 2rem;
-        --menuSliderHeaderIconWidth: 2rem;
-        --iconWidth: 2.4rem;
-        --iconHeight: 2.4rem;
-        --shareLinkColor: var(--primaryTextColor);
-        --shareIconBorder: var(--primaryTextColor);
-        --shareIconBg: var(--secondaryBGColor);
-        --activityIndicatorLoadingDotColor: var(--primaryTextColor);
-        --activityIndicatorLoadingRingColor: var(--primaryTextColor);
+        --item-navigator-menu-button-label-display: block;
+        --item-navigator-text-color: var(--primaryTextColor);
+        --item-navigator-icon-color: var(--primaryTextColor);
+        --item-navigator-menu-width: 320px;
+        --item-navigator-menu-slider-bg: var(--secondaryBGColor);
+        --item-navigator-active-button-bg: var(--tertiaryBGColor);
+        --item-navigator-border-color: var(--secondaryCTABorder);
+        --item-navigator-animation-timing: 100ms;
+        --item-navigator-header-icon-size: 2rem;
+        --item-navigator-icon-size: 2.4rem;
+        --item-navigator-share-embed-bg: var(--secondaryBGColor);
       }
     `;
   }
