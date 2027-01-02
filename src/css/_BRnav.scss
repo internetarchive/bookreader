@@ -122,7 +122,7 @@ ia-bookreader::part(minimized-menu) {
   top: 0;
   left: 0;
   right: 0;
-  z-index: 2; // above iaux-item-navigator's #reader (z-index: 1)
+  z-index: 2; // above ia-item-navigator's #reader (z-index: 1)
   transition: opacity 0.15s ease-out, translate 0.15s ease-out;
   background: none;
   // Only the floating bar itself is clickable, not the space around it
