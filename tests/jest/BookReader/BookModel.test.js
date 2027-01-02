@@ -201,6 +201,17 @@ describe('pagesIterator', () => {
       expect(page.isConsecutiveUnviewable).toBe(false);
     }
   });
+
+  test('keeps the first placeholder when the book starts with unviewable pages', () => {
+    const data = deepCopy(SAMPLE_DATA);
+    data[0][0].viewable = false;
+    data[1][0].viewable = false;
+    const bm = new BookModel({ data });
+
+    const pages = bm.pagesIterator({ combineConsecutiveUnviewables: true });
+    expect(Array.from(pages, page => page.index)).toEqual([0, 2, 3]);
+    expect(bm.getPage(1).unviewablesStart).toBe(0);
+  });
 });
 
 describe('_getDataFlattened', () => {
@@ -319,6 +330,23 @@ describe('PageModel', () => {
 
     test('works if called within unviewable chunk', () => {
       expect(bm.getPage(2).findPrev({ combineConsecutiveUnviewables: true }).index).toBe(1);
+    });
+
+    test('returns a single unviewable page when going back', () => {
+      const data = deepCopy(SAMPLE_DATA);
+      data[1][0].viewable = false;
+      const book = new BookModel({ data });
+
+      expect(book.getPage(2).findPrev({ combineConsecutiveUnviewables: true }).index).toBe(1);
+    });
+
+    test('goes back to the start of an unviewable chunk at index zero', () => {
+      const data = deepCopy(SAMPLE_DATA);
+      data[0][0].viewable = false;
+      data[1][0].viewable = false;
+      const book = new BookModel({ data });
+
+      expect(book.getPage(2).findPrev({ combineConsecutiveUnviewables: true }).index).toBe(0);
     });
 
     test('at start is undefined', () => {
