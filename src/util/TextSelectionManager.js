@@ -5,9 +5,9 @@ import { clamp } from "../BookReader/utils.js";
 import { html, LitElement } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import '@internetarchive/icon-share';
-import '@internetarchive/icon-edit-pencil/icon-edit-pencil.js';
-import '@internetarchive/icon-ellipses';
+import shareIcon from '@internetarchive/elements/icons/share';
+import editPencilIcon from '@internetarchive/elements/icons/edit-pencil';
+import ellipsesIcon from '@internetarchive/elements/icons/ellipses';
 import { isIOS, isAndroid } from './browserSniffing.js';
 import { genAt, genFilter } from './generators.js';
 
@@ -415,13 +415,13 @@ export class BRSelectMenuOption extends LitElement {
 
   renderIcon() {
     if (this.icon === 'share') {
-      return html`<ia-icon-share class="br-select-menu__icon" aria-hidden="true"></ia-icon-share>`;
+      return html`<span class="br-select-menu__icon">${shareIcon}</span>`;
     }
     if (this.icon === 'edit-pencil') {
-      return html`<ia-icon-edit-pencil class="br-select-menu__icon" aria-hidden="true"></ia-icon-edit-pencil>`;
+      return html`<span class="br-select-menu__icon">${editPencilIcon}</span>`;
     }
     if (this.icon === 'ellipses') {
-      return html`<ia-icon-ellipses class="br-select-menu__icon" aria-hidden="true"></ia-icon-ellipses>`;
+      return html`<span class="br-select-menu__icon">${ellipsesIcon}</span>`;
     }
     return '';
   }

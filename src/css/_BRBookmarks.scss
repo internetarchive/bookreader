@@ -16,14 +16,14 @@
 }
 
 .BRpagecontainer .bookmark-button.default {
-  --iconFillColor: var(--defaultBookmarkColor, #eb3223);
+  color: var(--defaultBookmarkColor, #eb3223);
 }
 .BRpagecontainer .bookmark-button.blue {
-  --iconFillColor: var(--blueBookmarkColor, #0023f5);
+  color: var(--blueBookmarkColor, #0023f5);
 }
 .BRpagecontainer .bookmark-button.red {
-  --iconFillColor: var(--redBookmarkColor,  #eb3223);
+  color: var(--redBookmarkColor,  #eb3223);
 }
 .BRpagecontainer .bookmark-button.green {
-  --iconFillColor: var(--greenBookmarkColor, #75ef4c);
+  color: var(--greenBookmarkColor, #75ef4c);
 }

@@ -3,7 +3,7 @@ import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { css, html, LitElement, nothing } from 'lit';
 import '@internetarchive/ia-activity-indicator';
 import checkmarkIconTemplate from '../../css/icon_checkmark.js';
-import closeIconTemplate from '@internetarchive/icon-close/index.js';
+import closeIconTemplate from '@internetarchive/elements/icons/close';
 import buttonCSS from '../../css/button-base.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { sharedStyles } from '../../css/sharedStyles.js';

@@ -6,8 +6,6 @@ modal-manager[mode="closed"] {
   display: none
 }
 
-.BRpagecontainer {
-  --iconWidth: 16px;
-  --iconHeight: 24px;
-  --iconFillColor: #000;
+.BRpagecontainer .bookmark-button {
+  color: #000;
 }

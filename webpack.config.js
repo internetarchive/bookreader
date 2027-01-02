@@ -37,6 +37,14 @@ const shared = {
           'sass-loader',
         ],
       },
+      {
+        // Keep this last: the ESM build below picks rules by index. It leaves
+        // elements external, so its consumers bundle the .svg imports themselves.
+        // @internetarchive/elements imports some glyphs as .svg files for their
+        // URL; per that package's README, consumers handle the import themselves.
+        test: /\.svg/,
+        type: 'asset/resource',
+      },
     ],
   },
 

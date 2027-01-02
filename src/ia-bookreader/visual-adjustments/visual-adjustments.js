@@ -2,8 +2,8 @@ import { css, html, LitElement, nothing } from "lit";
 import { classMap } from 'lit/directives/class-map.js';
 import { repeat } from "lit/directives/repeat.js";
 import { sharedStyles } from '../../css/sharedStyles.js';
-import "@internetarchive/icon-magnify-minus/icon-magnify-minus.js";
-import "@internetarchive/icon-magnify-plus/icon-magnify-plus.js";
+import magnifyMinusIcon from "@internetarchive/elements/icons/magnify-minus";
+import magnifyPlusIcon from "@internetarchive/elements/icons/magnify-plus";
 
 const namespacedEvent = (eventName) => `visualAdjustment${eventName}`;
 
@@ -167,10 +167,10 @@ export class IABookVisualAdjustments extends LitElement {
     return html`
       <h4>Adjust zoom</h4>
       <button class="zoom_out" @click=${this.emitZoomOut} title="Zoom out" aria-label="Zoom out">
-        <ia-icon-magnify-minus aria-hidden="true" role="presentation"></ia-icon-magnify-minus>
+        ${magnifyMinusIcon}
       </button>
       <button class="zoom_in" @click=${this.emitZoomIn} title="Zoom in" aria-label="Zoom in">
-        <ia-icon-magnify-plus aria-hidden="true" role="presentation"></ia-icon-magnify-plus>
+        ${magnifyPlusIcon}
       </button>
     `;
   }
@@ -270,8 +270,8 @@ export class IABookVisualAdjustments extends LitElement {
       border: none;
       background: transparent;
       cursor: pointer;
-      --iconFillColor: var(--primaryTextColor);
-      --iconStrokeColor: var(--primaryTextColor);
+      color: var(--primaryTextColor);
+      font-size: 2.8rem;
       height: 4rem;
       width: 4rem;
       transition: background-color 0.2s;

@@ -1,9 +1,9 @@
 // @ts-check
-import { html, LitElement } from "lit";
+import { html, LitElement, render } from "lit";
 import { customElement, property } from 'lit/decorators.js';
 import { live } from "lit/directives/live.js";
 import { BookReaderTextFragment, getNodeTextLayer, renderHighlight } from "../util/TextSelectionManager.js";
-import '@internetarchive/icon-share';
+import editPencilIcon from '@internetarchive/elements/icons/edit-pencil';
 // eslint-disable-next-line no-unused-vars
 import "../util/OlPopover.js";
 import { BookReaderPlugin } from "../BookReaderPlugin.js";
@@ -153,7 +153,8 @@ export class AnnotationsPlugin extends BookReaderPlugin {
       // Attach click behaviour here? Only need one handler per text layer
       const iconLocation = findTopRightMostNode(highlightedRange);
       const hlParagraph = highlightedRange[0].closest(".BRparagraphElement");
-      const annotationIconEle = document.createElement('ia-icon-edit-pencil');
+      const annotationIconEle = document.createElement('span');
+      render(editPencilIcon, annotationIconEle);
       annotationIconEle.classList.add('annotationIndicator', `icon-${hl.uuid}`);
       annotationIconEle.style.top = `${iconLocation.offsetTop - 30}px`;
       annotationIconEle.style.left = `${iconLocation.offsetLeft + iconLocation.offsetWidth}px`;
